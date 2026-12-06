@@ -1,0 +1,217 @@
+# the gateway in HA mode (ha.enabled 1), one the console beside each instance.
+#
+# - Each pod keeps a local journal on its own volume (writes not yet flushed to the database). When a
+#   pod dies, its journal is replayed when the pod starts again on that volume, which the
+#   StatefulSet does by itself.
+# - the gateway terminates TLS itself: clients pin its certificate, so the Service passes TCP through.
+# - the console listens on loopback; the gateway's /console route reaches it there, and it calls
+#   the gateway's admin API back on loopback (hostAliases), so the gateway trusts only 127.0.0.1 as a proxy.
+# - the gateway refuses key files that are not owned by its account with mode 0600, which Secret
+#   volumes are not: the init container copies them into a memory volume first.
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: gateway
+spec:
+  serviceName: gateway-pods
+  replicas: 3
+  podManagementPolicy: Parallel
+  updateStrategy:
+    type: RollingUpdate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: gateway
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: gateway
+        # The NetworkPolicy lets pods with this label reach PostgreSQL.
+        demo/postgres-client: "true"
+    spec:
+      # the gateway's own address resolves to this pod, so the console's admin calls stay on loopback
+      # and still check the gateway's certificate. The overlay sets the real name.
+      hostAliases:
+        - ip: 127.0.0.1
+          hostnames:
+            - app.example.com
+      enableServiceLinks: false
+      automountServiceAccountToken: false
+      # the gateway waits up to 15 s for requests in progress after SIGTERM.
+      terminationGracePeriodSeconds: 30
+      securityContext:
+        # gateway and console are both 999 in their images.
+        runAsNonRoot: true
+        runAsUser: 999
+        runAsGroup: 999
+        fsGroup: 999
+        seccompProfile:
+          type: RuntimeDefault
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app.kubernetes.io/name: gateway
+
+      initContainers:
+        - name: keys
+          image: gateway
+          command:
+            - /bin/sh
+            - -ec
+            - |
+              umask 077
+              install -m 0600 /in/gateway/secrets.key /run/app/gateway/secrets.key
+              install -m 0600 /in/gateway/tls.key /run/app/gateway/tls.key
+              install -m 0644 /in/gateway/tls.crt /run/app/gateway/tls.crt
+              install -m 0600 /in/postgres/password /run/app/gateway/postgresql.password
+              install -m 0644 /in/postgres-ca/ca.crt /run/app/gateway/postgresql-ca.pem
+              install -m 0600 /in/console/csrf.key /run/app/console/csrf.key
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - { name: gateway-secrets, mountPath: /in/gateway, readOnly: true }
+            - { name: postgres-password, mountPath: /in/postgres, readOnly: true }
+            - { name: postgres-ca, mountPath: /in/postgres-ca, readOnly: true }
+            - { name: console-secrets, mountPath: /in/console, readOnly: true }
+            - { name: gateway-keys, mountPath: /run/app/gateway }
+            - { name: console-keys, mountPath: /run/app/console }
+
+      containers:
+        - name: gateway
+          image: gateway
+          args: ["--config", "/etc/gateway/gateway.json"]
+          ports:
+            - { name: https, containerPort: 9443 }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          # The load balancer sends requests only to ready instances: database reachable, schema matching.
+          readinessProbe:
+            httpGet: { path: /readyz, port: https, scheme: HTTPS }
+            periodSeconds: 5
+            failureThreshold: 2
+          livenessProbe:
+            httpGet: { path: /healthz, port: https, scheme: HTTPS }
+            periodSeconds: 10
+            failureThreshold: 3
+          startupProbe:
+            httpGet: { path: /healthz, port: https, scheme: HTTPS }
+            periodSeconds: 2
+            failureThreshold: 60
+          lifecycle:
+            # Leaves the Service's endpoints time to drop this pod before SIGTERM.
+            preStop:
+              exec:
+                command: ["/bin/sleep", "5"]
+          # The unit's MemoryMax=2G; Argon2id logins take 64 MiB each.
+          resources:
+            requests: { cpu: 250m, memory: 512Mi }
+            limits: { memory: 2Gi }
+          volumeMounts:
+            - { name: gateway-config, mountPath: /etc/gateway, readOnly: true }
+            - { name: gateway-keys, mountPath: /run/app/gateway, readOnly: true }
+            - { name: state, mountPath: /var/lib/gateway }
+            - { name: tmp, mountPath: /tmp }
+
+        - name: console
+          image: console
+          args: ["--config", "/etc/console/console.json"]
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          # No probe: it listens on loopback only, out of the kubelet's reach. It is restarted if it exits.
+          resources:
+            requests: { cpu: 50m, memory: 64Mi }
+            limits: { memory: 1Gi }
+          volumeMounts:
+            - { name: console-config, mountPath: /etc/console, readOnly: true }
+            - { name: console-keys, mountPath: /run/app/console, readOnly: true }
+
+      volumes:
+        - name: gateway-config
+          configMap: { name: gateway-config }
+        - name: console-config
+          configMap: { name: console-config }
+        # secrets.key, tls.crt and tls.key: made by the overlay, the same on every instance.
+        - name: gateway-secrets
+          secret:
+            secretName: gateway-secrets
+            defaultMode: 256  # 0400
+        - name: console-secrets
+          secret:
+            secretName: console-secrets
+            defaultMode: 256  # 0400
+        # Made by the CloudNativePG operator.
+        - name: postgres-password
+          secret:
+            secretName: pg-app
+            defaultMode: 256  # 0400
+            items: [{ key: password, path: password }]
+        - name: postgres-ca
+          secret:
+            secretName: pg-ca
+            defaultMode: 292  # 0444
+            items: [{ key: ca.crt, path: ca.crt }]
+        - name: gateway-keys
+          emptyDir: { medium: Memory, sizeLimit: 1Mi }
+        - name: console-keys
+          emptyDir: { medium: Memory, sizeLimit: 1Mi }
+        - name: tmp
+          emptyDir: { medium: Memory, sizeLimit: 16Mi }
+
+  # The local journal, and the backups the maintenance commands write.
+  volumeClaimTemplates:
+    - metadata:
+        name: state
+      spec:
+        accessModes: [ReadWriteOnce]
+        resources:
+          requests:
+            storage: 5Gi
+---
+# The address clients and browsers use. TCP passes through to the gateway's own TLS.
+# externalTrafficPolicy Local keeps the client's address, which the per-source limits and
+# the admin network allow list need.
+apiVersion: v1
+kind: Service
+metadata:
+  name: gateway
+spec:
+  type: LoadBalancer
+  externalTrafficPolicy: Local
+  selector:
+    app.kubernetes.io/name: gateway
+  ports:
+    - { name: https, port: 9443, targetPort: https }
+---
+# The StatefulSet's pod names.
+apiVersion: v1
+kind: Service
+metadata:
+  name: gateway-pods
+spec:
+  clusterIP: None
+  selector:
+    app.kubernetes.io/name: gateway
+  ports:
+    - { name: https, port: 9443, targetPort: https }
+---
+# A node drain stops one instance at a time.
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: gateway
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: gateway

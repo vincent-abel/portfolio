@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: demo
+  labels:
+    # Every pod here runs non-root, read-only, with no capability.
+    pod-security.kubernetes.io/enforce: restricted

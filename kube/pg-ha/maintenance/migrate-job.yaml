@@ -1,0 +1,90 @@
+# Runs `gateway migrate --yes` once, for a schema change (README.md, "Upgrades").
+# Every instance must be stopped first: migrate refuses while any runs. The backup it writes
+# goes on the state volume of gateway-0. Mockup image: set the new release's image.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: gateway-migrate
+  namespace: demo
+spec:
+  backoffLimit: 0
+  ttlSecondsAfterFinished: 86400
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: gateway-migrate
+        # The NetworkPolicy lets pods with this label reach PostgreSQL.
+        demo/postgres-client: "true"
+    spec:
+      restartPolicy: Never
+      enableServiceLinks: false
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 999
+        runAsGroup: 999
+        fsGroup: 999
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+        - name: keys
+          image: registry.example.com/demo/gateway:0.0.0
+          command:
+            - /bin/sh
+            - -ec
+            - |
+              umask 077
+              install -m 0600 /in/gateway/secrets.key /run/app/gateway/secrets.key
+              install -m 0600 /in/gateway/tls.key /run/app/gateway/tls.key
+              install -m 0644 /in/gateway/tls.crt /run/app/gateway/tls.crt
+              install -m 0600 /in/postgres/password /run/app/gateway/postgresql.password
+              install -m 0644 /in/postgres-ca/ca.crt /run/app/gateway/postgresql-ca.pem
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - { name: gateway-secrets, mountPath: /in/gateway, readOnly: true }
+            - { name: postgres-password, mountPath: /in/postgres, readOnly: true }
+            - { name: postgres-ca, mountPath: /in/postgres-ca, readOnly: true }
+            - { name: gateway-keys, mountPath: /run/app/gateway }
+      containers:
+        - name: migrate
+          image: registry.example.com/demo/gateway:0.0.0
+          args: ["--config", "/etc/gateway/gateway.json", "migrate", "--yes"]
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - { name: gateway-config, mountPath: /etc/gateway, readOnly: true }
+            - { name: gateway-keys, mountPath: /run/app/gateway, readOnly: true }
+            - { name: state, mountPath: /var/lib/gateway }
+            - { name: tmp, mountPath: /tmp }
+      volumes:
+        - name: gateway-config
+          configMap:
+            name: gateway-config
+        - name: gateway-secrets
+          secret:
+            secretName: gateway-secrets
+            defaultMode: 256  # 0400
+        - name: postgres-password
+          secret:
+            secretName: pg-app
+            defaultMode: 256  # 0400
+            items: [{ key: password, path: password }]
+        - name: postgres-ca
+          secret:
+            secretName: pg-ca
+            defaultMode: 292  # 0444
+            items: [{ key: ca.crt, path: ca.crt }]
+        - name: gateway-keys
+          emptyDir: { medium: Memory, sizeLimit: 1Mi }
+        - name: state
+          persistentVolumeClaim:
+            claimName: state-gateway-0
+        - name: tmp
+          emptyDir: { medium: Memory, sizeLimit: 16Mi }

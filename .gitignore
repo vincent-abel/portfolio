@@ -1,0 +1,4 @@
+# Local values and secrets
+*.local
+*.local.*
+*.key

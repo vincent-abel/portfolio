@@ -1,0 +1,23 @@
+{
+  "listen": { "host": "0.0.0.0", "port": 9443 },
+  "tls": {
+    "certFile": "/run/app/gateway/tls.crt",
+    "keyFile": "/run/app/gateway/tls.key"
+  },
+  "secrets": { "keyFile": "/run/app/gateway/secrets.key" },
+  "database": {
+    "host": "pg-rw",
+    "name": "app",
+    "user": "app",
+    "passwordFile": "/run/app/gateway/postgresql.password",
+    "sslMode": "verify-full",
+    "sslRootCert": "/run/app/gateway/postgresql-ca.pem",
+    "stateDir": "/var/lib/gateway"
+  },
+  "ha": { "enabled": true },
+  "console": {
+    "upstream": "http://127.0.0.1:8090",
+    "allowedNetworks": "198.51.100.0/24"
+  },
+  "admin": { "trustedProxies": "127.0.0.1" }
+}

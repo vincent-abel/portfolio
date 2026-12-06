@@ -1,0 +1,33 @@
+# A demo two-tier app on Kubernetes: the gateway in HA mode with
+# the console beside each instance, on a three-node PostgreSQL cluster with a synchronous standby.
+# Do not apply this base directly: copy ../overlay.example to ../overlay.local.d, set the real
+# values there, and apply that (README.md).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: demo
+
+labels:
+  - pairs:
+      app.kubernetes.io/part-of: demo
+
+resources:
+  - namespace.yaml
+  - postgres.yaml
+  - app.yaml
+  - network-policy.yaml
+
+# Fixed names, so the migrate Job (maintenance/) finds them. After changing a setting or a key,
+# restart the instances: kubectl -n demo rollout restart statefulset/gateway
+generatorOptions:
+  disableNameSuffixHash: true
+
+# Mockup settings: the overlay replaces both with its own copies.
+# Key files are copied to /run/app/<service> by the pod's init container.
+configMapGenerator:
+  - name: gateway-config
+    files:
+      - config/gateway.json
+  - name: console-config
+    files:
+      - config/console.json

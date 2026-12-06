@@ -1,0 +1,7 @@
+{
+  "listen": "127.0.0.1:8090",
+  "adminUrl": "https://app.example.com:9443",
+  "publicOrigin": "https://app.example.com:9443",
+  "caFile": "",
+  "csrfKeyFile": "/run/app/console/csrf.key"
+}

@@ -1,0 +1,47 @@
+# PostgreSQL for the gateway in HA mode: three instances, a synchronous
+# standby with automatic failover, and one address that follows the primary (the pg-rw
+# Service). Needs the CloudNativePG operator (1.25 or later) installed in the cluster.
+# The operator makes the pg-app Secret (the app role's password) and the
+# pg-ca Secret (the CA of the server certificate, which names pg-rw).
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: pg
+spec:
+  instances: 3
+  # Pinned by the overlay to the PostgreSQL major version you run.
+  imageName: ghcr.io/cloudnative-pg/postgresql:17
+  primaryUpdateStrategy: unsupervised
+
+  postgresql:
+    # Every commit waits for one standby: asynchronous replication could lose a revocation or
+    # budget counters on failover, so the gateway does not support it. With no standby up, writes wait.
+    synchronous:
+      method: any
+      number: 1
+      dataDurability: required
+    parameters:
+      # the gateway holds two or three connections per instance.
+      max_connections: "100"
+
+  # the gateway's own database and role; it creates its tables on first start.
+  bootstrap:
+    initdb:
+      database: app
+      owner: app
+
+  storage:
+    size: 20Gi
+
+  # One instance per node: a node failure takes one instance at most.
+  affinity:
+    enablePodAntiAffinity: true
+    topologyKey: kubernetes.io/hostname
+    podAntiAffinityType: required
+
+  resources:
+    requests:
+      cpu: 500m
+      memory: 1Gi
+    limits:
+      memory: 2Gi
