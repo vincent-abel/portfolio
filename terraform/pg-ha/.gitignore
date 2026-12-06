@@ -1,0 +1,5 @@
+# Terraform's working files, and the state, which holds Secrets.
+.terraform/
+*.tfstate
+*.tfstate.*
+crash.log
