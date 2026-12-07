@@ -1,0 +1,23 @@
+{
+	email ${acme_email}
+%{ if acme_staging ~}
+	acme_ca https://acme-staging-v02.api.letsencrypt.org/directory
+%{ endif ~}
+}
+
+# Caddy gets and renews the certificate of this name by itself, and redirects HTTP to HTTPS.
+${domain_name} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "same-origin"
+		-Server
+	}
+
+	# Streams answers token by token, and carries the UI's websockets.
+	reverse_proxy ${upstream} {
+		flush_interval -1
+	}
+}
