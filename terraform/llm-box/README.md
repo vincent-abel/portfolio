@@ -8,7 +8,7 @@ One GPU machine serving a local LLM behind HTTPS:
 - an **nftables firewall** that opens only SSH (to your networks) and HTTP/HTTPS;
 - optionally, the **DNS record**, created through RFC 2136 dynamic updates.
 
-Values in this repository are mockups (`example.com`, documentation IP ranges).
+Values in this repository are examples (`example.com`, documentation IP ranges).
 
 ```
  Internet ── 80/443 ──▶ nftables (inet llmbox) ──▶ Caddy (host network, TLS, Let's Encrypt)
@@ -23,7 +23,7 @@ Values in this repository are mockups (`example.com`, documentation IP ranges).
 | File | What it declares |
 | --- | --- |
 | `versions.tf` | Providers: Docker (over SSH), random, DNS |
-| `variables.tf` | Every setting, with mockup defaults |
+| `variables.tf` | Every setting, with example defaults |
 | `locals.tf` | The command line and environment of each engine |
 | `host.tf` | A check that the box has the NVIDIA driver, the NVIDIA Container Toolkit, nftables and sudo |
 | `firewall.tf` | The nftables ruleset, applied with an automatic rollback |
@@ -90,6 +90,6 @@ Watch the model download with `ssh <box> docker logs -f engine`. The UI lists th
 
 The state holds the engine's API key, the UI's session secret, and the Hugging Face token and TSIG secret if you set them. Keep it in an encrypted remote backend (a git-ignored `backend.local.tf`), and keep real values only in `site.local.tfvars`.
 
-## Status
+## Validation
 
-A mockup. The rendered nftables ruleset was checked with `nft -c` and loaded in a network namespace. The rest has not been through `terraform validate` or run on a GPU box.
+On every push, the CI ([`validate.yml`](../../.github/workflows/validate.yml)) runs `terraform fmt` and `terraform validate` on this directory. The rendered nftables ruleset was checked with `nft -c` and loaded in a network namespace.

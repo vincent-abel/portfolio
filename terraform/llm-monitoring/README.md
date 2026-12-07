@@ -11,7 +11,7 @@ The observability stack of a single GPU machine that trains or serves models, de
 | Dashboards | **Grafana** | The whole box at a glance, with alerts marked on the graphs |
 | Experiment tracking | **MLflow** | Loss, learning rate and eval curves per run, parameters, artifacts, run comparison |
 
-Values in this repository are mockups (`example.com`, documentation IP ranges).
+Values in this repository are examples (`example.com`, documentation IP ranges).
 
 ```
  training script ──log metrics──▶ MLflow :5000 ──────────────────────────┐
@@ -112,6 +112,6 @@ export MLFLOW_EXPERIMENT_NAME=my-finetune
 - **Several boxes:** run the exporters on each, and point one Prometheus at all of them, through a private network or WireGuard rather than the Internet.
 - **Logs:** add Loki and Promtail beside Grafana to search container logs next to the metrics.
 
-## Status
+## Validation
 
-A mockup. The rendered configs were parsed and cross-checked (scrape targets, alert expressions, receivers, dashboard), but not run through `promtool` or `terraform validate`, nor deployed on a GPU box.
+On every push, the CI ([`validate.yml`](../../.github/workflows/validate.yml)) runs `terraform fmt` and `terraform validate` on this directory, renders the templates with sample values ([`ci/render-monitoring`](../../ci/render-monitoring/main.tf)), and checks them with `promtool check config`, `promtool check rules` and `amtool check-config`.

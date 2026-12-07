@@ -1,0 +1,93 @@
+name: Validate
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  terraform:
+    name: Terraform (${{ matrix.dir }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        dir:
+          - terraform/pg-ha
+          - terraform/llm-box
+          - terraform/llm-monitoring
+          - kube/pg-ha/terraform
+    defaults:
+      run:
+        working-directory: ${{ matrix.dir }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_wrapper: false
+      - name: Format
+        run: terraform fmt -check -diff -recursive
+      - name: Init
+        run: terraform init -backend=false -input=false
+      - name: Validate
+        run: terraform validate
+
+  kubernetes:
+    name: Kubernetes manifests (kube/pg-ha)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: kube/pg-ha
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the example overlay with throwaway keys
+        run: |
+          cp -r overlay.example overlay.local.d
+          cp base/config/gateway.json base/config/console.json overlay.local.d/
+          head -c 64 /dev/urandom > overlay.local.d/secrets.key
+          head -c 32 /dev/urandom > overlay.local.d/csrf.key
+          openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -days 1 \
+            -subj /CN=app.example.com -keyout overlay.local.d/tls.key -out overlay.local.d/tls.crt
+          kubectl kustomize overlay.local.d > rendered.yaml
+      - name: Check against the Kubernetes and CloudNativePG schemas
+        run: |
+          docker run --rm -v "$PWD":/w -w /w ghcr.io/yannh/kubeconform:v0.6.7 \
+            -strict -summary -kubernetes-version 1.29.0 \
+            -schema-location default \
+            -schema-location 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json' \
+            rendered.yaml maintenance/migrate-job.yaml
+
+  monitoring:
+    name: Prometheus and Alertmanager config (llm-monitoring)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_wrapper: false
+      - name: Render the templates
+        working-directory: ci/render-monitoring
+        run: |
+          terraform init -backend=false -input=false
+          terraform apply -auto-approve -input=false
+          mkdir -p "$RUNNER_TEMP/out/rules"
+          terraform output -raw prometheus > "$RUNNER_TEMP/out/prometheus.yml"
+          terraform output -raw alerts > "$RUNNER_TEMP/out/rules/gpu-box.yml"
+          terraform output -raw alertmanager_no_webhook > "$RUNNER_TEMP/out/am-none.yml"
+          terraform output -raw alertmanager_webhook > "$RUNNER_TEMP/out/am-chat.yml"
+      - name: promtool
+        run: |
+          docker run --rm -v "$RUNNER_TEMP/out":/out -v "$RUNNER_TEMP/out/rules":/etc/prometheus/rules \
+            --entrypoint promtool quay.io/prometheus/prometheus:v3.1.0 check config /out/prometheus.yml
+          docker run --rm -v "$RUNNER_TEMP/out":/out \
+            --entrypoint promtool quay.io/prometheus/prometheus:v3.1.0 check rules /out/rules/gpu-box.yml
+      - name: amtool
+        run: |
+          for f in am-none.yml am-chat.yml; do
+            docker run --rm -v "$RUNNER_TEMP/out":/out \
+              --entrypoint amtool quay.io/prometheus/alertmanager:v0.28.0 check-config "/out/$f"
+          done
+      - name: Grafana dashboard is valid JSON
+        run: jq -e '.panels | length > 0' terraform/llm-monitoring/templates/grafana/gpu-box.json

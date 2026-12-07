@@ -1,5 +1,5 @@
 # A highly available two-tier app on Kubernetes with a synchronous PostgreSQL cluster, declared
-# entirely in Terraform. Mockup: the gateway and console images and settings are placeholders.
+# entirely in Terraform. The gateway and console images and settings are placeholders.
 terraform {
   required_version = ">= 1.6"
 

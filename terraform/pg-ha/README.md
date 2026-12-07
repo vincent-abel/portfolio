@@ -1,13 +1,13 @@
 # Highly available two-tier app with PostgreSQL HA, in Terraform
 
-The same deployment as [`kube/pg-ha`](../../kube/pg-ha/README.md), declared entirely in Terraform: every Kubernetes object is an HCL resource, with no Kustomize. A stateful API gateway with an admin console sidecar runs on a three-node PostgreSQL cluster with a synchronous standby. The gateway, the console, their images and their settings are mockups: the patterns are the point.
+The same deployment as [`kube/pg-ha`](../../kube/pg-ha/README.md), declared entirely in Terraform: every Kubernetes object is an HCL resource, with no Kustomize. A stateful API gateway with an admin console sidecar runs on a three-node PostgreSQL cluster with a synchronous standby. The gateway, the console, their images and their settings are placeholders: the patterns are the point.
 
 ## Files
 
 | File | What it declares |
 | --- | --- |
 | `versions.tf` | Terraform and provider versions (Helm, Kubernetes), provider configuration, the backend note |
-| `variables.tf` | Every input, with mockup defaults |
+| `variables.tf` | Every input, with example defaults |
 | `locals.tf` | Shared labels, the uid, the key-copy script |
 | `namespace.tf` | The namespace, enforcing the `restricted` Pod Security level |
 | `postgres.tf` | The CloudNativePG operator (Helm) and the PostgreSQL `Cluster` |
@@ -16,7 +16,7 @@ The same deployment as [`kube/pg-ha`](../../kube/pg-ha/README.md), declared enti
 | `network.tf` | NetworkPolicies |
 | `migrate.tf` | The schema migration Job, created only when `migrate = true` |
 | `outputs.tf` | The load balancer address and the database primary address |
-| `site.tfvars` | Mockup values to copy to `site.local.tfvars` |
+| `site.tfvars` | Example values to copy to `site.local.tfvars` |
 
 ## How it works
 
@@ -79,6 +79,6 @@ The first, targeted apply is there because `kubernetes_manifest` needs the opera
 
 The key Secrets are in the state in clear. Keep the state in an encrypted remote backend with restricted access, declared in a git-ignored `backend.local.tf` (an example is in `versions.tf`), never in git.
 
-## Status
+## Validation
 
-A mockup: not run through `terraform validate` or applied to a cluster.
+On every push, the CI ([`validate.yml`](../../.github/workflows/validate.yml)) runs `terraform fmt` and `terraform validate` on this directory.

@@ -4,7 +4,7 @@ A reference deployment for a stateful API gateway with an admin console, on a th
 
 | Directory | What |
 | --- | --- |
-| `base/` | Kustomize manifests with mockup values |
+| `base/` | Kustomize manifests with example values |
 | `overlay.example/` | The overlay to copy to `overlay.local.d/` (git-ignored) and fill in |
 | `maintenance/migrate-job.yaml` | A one-shot schema migration Job |
 | `terraform/` | Installs the PostgreSQL operator and applies the overlay |
@@ -98,6 +98,6 @@ terraform apply -var-file=site.local.tfvars
 
 The state holds the generated Secrets in clear: keep it in an encrypted remote backend (`backend.local.tf`), never in git. If the first plan fails because the `Cluster` kind is unknown, apply `-target=helm_release.cnpg` first.
 
-## Status
+## Validation
 
-A mockup: the manifests parse and are consistent with each other, but have not been applied to a cluster, and the Terraform has not been through `terraform validate`.
+On every push, the CI ([`validate.yml`](../../.github/workflows/validate.yml)) builds the example overlay with throwaway keys and checks every object against the Kubernetes and CloudNativePG schemas with kubeconform, and runs `terraform fmt` and `terraform validate` on `terraform/`.
