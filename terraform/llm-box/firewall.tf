@@ -10,8 +10,8 @@
 # If step 2 cannot connect, the timer restores the previous ruleset and the apply fails.
 
 locals {
-  v4 = [for c in var.admin_cidrs : c if can(cidrnetmask(c))]
-  v6 = [for c in var.admin_cidrs : c if !can(cidrnetmask(c))]
+  v4     = [for c in var.admin_cidrs : c if can(cidrnetmask(c))]
+  v6     = [for c in var.admin_cidrs : c if !can(cidrnetmask(c))]
   web_v4 = [for c in var.web_cidrs : c if can(cidrnetmask(c))]
   web_v6 = [for c in var.web_cidrs : c if !can(cidrnetmask(c))]
 
