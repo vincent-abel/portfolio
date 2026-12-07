@@ -1,0 +1,66 @@
+# Local MLflow stack: tracking server, Postgres for runs and the registry,
+# MinIO as the S3 artifact store. Values come from mlflow.local.env.
+name: mlflow
+
+x-env: &env
+  env_file:
+    - path: mlflow.local.env
+      required: true
+
+services:
+  postgres:
+    image: postgres:17
+    <<: *env
+    volumes:
+      - pg-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      retries: 10
+
+  minio:
+    image: minio/minio:latest
+    command: server /data --console-address ":9001"
+    <<: *env
+    volumes:
+      - minio-data:/data
+    ports:
+      - "127.0.0.1:9001:9001"
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 5s
+      retries: 10
+
+  create-bucket:
+    image: minio/mc:latest
+    <<: *env
+    depends_on:
+      minio:
+        condition: service_healthy
+    entrypoint: >
+      sh -c 'mc alias set local http://minio:9000 "$$MINIO_ROOT_USER" "$$MINIO_ROOT_PASSWORD"
+      && mc mb --ignore-existing local/mlflow'
+
+  mlflow:
+    build:
+      context: .
+      dockerfile: Dockerfile.mlflow
+    <<: *env
+    environment:
+      MLFLOW_S3_ENDPOINT_URL: http://minio:9000
+    depends_on:
+      postgres:
+        condition: service_healthy
+      create-bucket:
+        condition: service_completed_successfully
+    entrypoint: >
+      sh -c 'export AWS_ACCESS_KEY_ID="$$MINIO_ROOT_USER" AWS_SECRET_ACCESS_KEY="$$MINIO_ROOT_PASSWORD"
+      && exec mlflow server --host 0.0.0.0 --port 5000
+      --backend-store-uri "postgresql://$$POSTGRES_USER:$$POSTGRES_PASSWORD@postgres:5432/$$POSTGRES_DB"
+      --artifacts-destination s3://mlflow --serve-artifacts'
+    ports:
+      - "127.0.0.1:5000:5000"
+
+volumes:
+  pg-data:
+  minio-data:

@@ -1,0 +1,6 @@
+.venv/
+__pycache__/
+mlflow.db
+mlruns/
+mlartifacts/
+kubeflow/pipeline.yaml

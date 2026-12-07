@@ -91,3 +91,28 @@ jobs:
           done
       - name: Grafana dashboard is valid JSON
         run: jq -e '.panels | length > 0' terraform/llm-monitoring/templates/grafana/gpu-box.json
+
+  mlops:
+    name: MLOps pipeline (mlops)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mlops
+    env:
+      MLFLOW_DISABLE_AGENT_HINT: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - name: Install
+        run: uv sync --frozen --python 3.12
+      - name: Lint
+        run: |
+          uv run ruff check .
+          uv run ruff format --check .
+      - name: Tests (end-to-end runs, registry promotion, Kubeflow compilation)
+        run: uv run pytest -q
+      - name: MLflow stack config
+        working-directory: mlops/compose
+        run: |
+          cp mlflow.env.example mlflow.local.env
+          docker compose config -q
