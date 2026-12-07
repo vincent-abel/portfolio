@@ -1,0 +1,25 @@
+# Rendered by Terraform (alertmanager.tf).
+route:
+  receiver: ${webhook_url == "" ? "none" : "chat"}
+  group_by: [alertname, gpu, mountpoint]
+  group_wait: 30s
+  group_interval: 5m
+  repeat_interval: 4h
+
+receivers:
+  - name: none
+%{ if webhook_url != "" ~}
+  - name: chat
+    slack_configs:
+      - api_url: "${webhook_url}"
+        channel: "${channel}"
+        send_resolved: true
+        title: '[{{ .Status | toUpper }}] {{ .CommonLabels.alertname }} on {{ .CommonLabels.box }}'
+        text: '{{ range .Alerts }}{{ .Annotations.summary }}: {{ .Annotations.description }}{{ "\n" }}{{ end }}'
+%{ endif ~}
+
+# A stalled run already says the GPU is idle: do not repeat it as low memory warnings.
+inhibit_rules:
+  - source_matchers: [alertname="TrainingStalled"]
+    target_matchers: [alertname="GpuMemoryNearlyFull"]
+    equal: [gpu]

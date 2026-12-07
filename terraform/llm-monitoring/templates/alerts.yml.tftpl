@@ -1,0 +1,90 @@
+# Rendered by Terraform (prometheus.tf): what is worth waking someone up for during a run.
+groups:
+  - name: gpu
+    rules:
+%{ if stall_alert ~}
+      - alert: TrainingStalled
+        # A job holds GPU memory but the GPU does almost nothing: a hung collective, a stuck data
+        # loader, or a crashed process that left its memory behind.
+        expr: DCGM_FI_DEV_FB_USED > 2048 and DCGM_FI_DEV_GPU_UTIL < 10
+        for: 15m
+        labels:
+          severity: critical
+        annotations:
+          summary: "GPU {{ $labels.gpu }} holds memory but has been idle for 15 minutes"
+          description: "Memory used {{ $value }} MiB with utilisation under 10 %. Check the job's logs and its data loader."
+%{ endif ~}
+
+      - alert: GpuXidError
+        # Xid errors are driver-reported faults: memory errors, bus errors, a fallen-off GPU.
+        expr: changes(DCGM_FI_DEV_XID_ERRORS[10m]) > 0
+        labels:
+          severity: critical
+        annotations:
+          summary: "GPU {{ $labels.gpu }} reported Xid error {{ $value }}"
+          description: "Look up the Xid code in NVIDIA's Xid catalog; most need a reset or a reboot."
+
+      - alert: GpuEccDoubleBitError
+        expr: increase(DCGM_FI_DEV_ECC_DBE_VOL_TOTAL[10m]) > 0
+        labels:
+          severity: critical
+        annotations:
+          summary: "GPU {{ $labels.gpu }} had an uncorrectable memory error"
+          description: "Results computed since may be corrupt; resume from the last checkpoint after a reset."
+
+      - alert: GpuTooHot
+        expr: DCGM_FI_DEV_GPU_TEMP > ${gpu_temp}
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "GPU {{ $labels.gpu }} at {{ $value }} °C"
+          description: "Above ${gpu_temp} °C for 5 minutes: it will throttle and slow the run. Check airflow and fans."
+
+      - alert: GpuMemoryNearlyFull
+        expr: DCGM_FI_DEV_FB_USED / (DCGM_FI_DEV_FB_USED + DCGM_FI_DEV_FB_FREE) > 0.97
+        for: 10m
+        labels:
+          severity: info
+        annotations:
+          summary: "GPU {{ $labels.gpu }} memory over 97 %"
+          description: "Normal for vLLM, which reserves memory up front; for training, the next longer batch may run out of memory."
+
+  - name: host
+    rules:
+      - alert: ExporterDown
+        expr: up == 0
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.job }} exporter is down"
+          description: "Its metrics, and the alerts that use them, are blind until it is back."
+
+      - alert: DiskAlmostFull
+        expr: node_filesystem_avail_bytes{mountpoint=~"${mountpoints}", fstype!~"tmpfs|overlay"} / node_filesystem_size_bytes < 0.10
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "{{ $labels.mountpoint }} has under 10 % free"
+          description: "The next checkpoint may fail to write. Remove old checkpoints or move them off the box."
+
+      - alert: DiskFillingUp
+        # At the rate of the last hour, the disk is full within 6 hours.
+        expr: predict_linear(node_filesystem_avail_bytes{mountpoint=~"${mountpoints}", fstype!~"tmpfs|overlay"}[1h], 6 * 3600) < 0
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.mountpoint }} will be full within 6 hours"
+          description: "Checkpoints are being written faster than space is freed."
+
+      - alert: HostMemoryLow
+        expr: node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes < 0.05
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Host memory under 5 % available"
+          description: "Data loader workers or a memory leak; the kernel may kill the training process."
