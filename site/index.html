@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vincent Abel-Grimalt · Infrastructure</title>
+<meta name="description" content="Responsable infrastructure, Lead Infra et Cloud. Échantillons d'infrastructure : Kubernetes, Terraform, PostgreSQL HA, serveurs GPU, supervision, MLOps.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..900&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="ruler" aria-hidden="true"></div>
+
+<header class="top">
+  <span class="mono">VAG / INFRA</span>
+  <nav class="mono">
+    <a href="#echantillons">Échantillons</a>
+    <a href="#ci">CI</a>
+    <a href="#parcours">Parcours</a>
+    <a href="#contact">Contact</a>
+  </nav>
+</header>
+
+<main>
+
+<section class="hero">
+  <p class="mono kicker">Responsable infrastructure · Lead Infra &amp; Cloud</p>
+  <h1><span>Vincent</span><span>Abel-Grimalt</span></h1>
+
+  <div class="hero-body">
+    <p class="lead">Quinze ans d'infrastructure Linux, réseau et cloud. J'ai dirigé l'infrastructure d'un groupe international, et je suis aussi à l'aise dans un playbook Ansible que dans un budget annuel. Cette page rassemble des déploiements de référence que j'ai écrits et que la CI vérifie à chaque push.</p>
+
+    <dl class="sheet mono">
+      <div><dt>Disponibilité</dt><dd><i class="dot" aria-hidden="true"></i>Immédiate</dd></div>
+      <div><dt>Postes visés</dt><dd>Responsable infrastructure, Lead Infra, responsable d'exploitation</dd></div>
+      <div><dt>Zone</dt><dd>Paris et Île-de-France, sur site ou hybride</dd></div>
+      <div><dt>Langues</dt><dd>Français, anglais, espagnol</dd></div>
+    </dl>
+  </div>
+
+  <ul class="figures">
+    <li><b>15</b><span>ans d'infrastructure en production</span></li>
+    <li><b>5</b><span>ingénieurs encadrés, Europe et Asie</span></li>
+    <li><b>~1&nbsp;M€</b><span>de budget IT annuel piloté</span></li>
+    <li><b>99,9&nbsp;%</b><span>de disponibilité serveurs, réseau et ToIP</span></li>
+    <li><b>−12 à 15&nbsp;%</b><span>sur les coûts cloud et licences</span></li>
+  </ul>
+</section>
+
+<section id="echantillons" class="block">
+  <h2><span class="mono">§ 01</span>Échantillons d'infrastructure</h2>
+  <p class="intro">Cinq déploiements de référence. Les images et réglages applicatifs sont des exemples&nbsp;; ce qui compte, ce sont les motifs d'infrastructure. Toutes les valeurs publiées sont fictives (<code>example.com</code>, plages IP de documentation), les vraies vivent dans des fichiers <code>*.local.*</code> ignorés par git.</p>
+
+  <article class="sample">
+    <div class="num mono">01<small>/05</small></div>
+    <div class="body">
+      <p class="path mono">kube/pg-ha</p>
+      <h3>Application deux tiers hautement disponible sur Kubernetes</h3>
+      <p>Une passerelle API avec état et sa console d'administration, sur un cluster PostgreSQL de trois nœuds avec standby synchrone et bascule automatique.</p>
+      <ul>
+        <li>Chaque commit attend un standby&nbsp;: une bascule ne perd aucune écriture validée.</li>
+        <li>TLS de bout en bout en passthrough L4, vérification <code>verify-full</code> vers la base.</li>
+        <li>Console liée à <code>127.0.0.1</code> dans le pod, NetworkPolicies, Pod Security <code>restricted</code>.</li>
+      </ul>
+    </div>
+    <ul class="stack mono"><li>Kubernetes</li><li>Kustomize</li><li>CloudNativePG</li><li>Helm</li><li>Terraform</li></ul>
+    <figure>
+<pre>            clients / navigateurs
+                   │  TLS passthrough (L4)
+          ┌────────▼─────────┐   Service LoadBalancer
+          │  gateway :9443   │   externalTrafficPolicy: Local
+          └───┬──────┬───────┘
+     ┌────────┘      │       └────────┐
+ ┌───▼────┐     ┌────▼───┐       ┌────▼───┐   StatefulSet, 3 pods
+ │gateway │     │gateway │       │gateway │   gateway + console sur 127.0.0.1
+ │console │     │console │       │console │   un volume de journal par pod
+ └───┬────┘     └────┬───┘       └────┬───┘
+     └──────────┬────┴────────────────┘
+                │  pg-rw (toujours le primaire), TLS verify-full
+     ┌──────────▼──────────┐
+     │ PostgreSQL primaire │──▶ standby ┐ chaque commit attend l'un des deux
+     │                     │──▶ standby ┘ (CloudNativePG, une instance par nœud)
+     └─────────────────────┘</pre>
+      <figcaption class="mono">Fig. 1 · Topologie de kube/pg-ha</figcaption>
+    </figure>
+    <a class="src mono" href="https://github.com/vincent-abel/portfolio/tree/main/kube/pg-ha">Code source ↗</a>
+  </article>
+
+  <article class="sample">
+    <div class="num mono">02<small>/05</small></div>
+    <div class="body">
+      <p class="path mono">terraform/pg-ha</p>
+      <h3>La même plateforme, entièrement en Terraform</h3>
+      <p>Le déploiement de la fig.&nbsp;1 sans Kustomize&nbsp;: chaque objet Kubernetes est une ressource HCL, et Terraform déduit l'ordre de création des références entre elles.</p>
+      <ul>
+        <li>Opérateur CloudNativePG par Helm, puis attente du cluster <code>Ready</code> avant la passerelle.</li>
+        <li>Configuration rendue par <code>templatefile</code>, clés lues depuis un dossier local hors dépôt.</li>
+        <li>Migration de schéma en Job ponctuel, créé seulement sur demande.</li>
+      </ul>
+    </div>
+    <ul class="stack mono"><li>Terraform</li><li>Kubernetes</li><li>Helm</li><li>CloudNativePG</li></ul>
+    <a class="src mono" href="https://github.com/vincent-abel/portfolio/tree/main/terraform/pg-ha">Code source ↗</a>
+  </article>
+
+  <article class="sample">
+    <div class="num mono">03<small>/05</small></div>
+    <div class="body">
+      <p class="path mono">terraform/llm-box</p>
+      <h3>LLM auto-hébergé sur un serveur GPU</h3>
+      <p>Une machine GPU qui sert un modèle local derrière HTTPS, pilotée depuis le poste de travail par Terraform via SSH.</p>
+      <ul>
+        <li>vLLM ou llama.cpp au choix, API compatible OpenAI sur un réseau Docker jamais publié.</li>
+        <li>Pare-feu nftables appliqué avec retour arrière automatique si la session SSH est perdue.</li>
+        <li>Certificat Let's Encrypt par Caddy, enregistrement DNS optionnel par RFC 2136.</li>
+      </ul>
+    </div>
+    <ul class="stack mono"><li>Terraform</li><li>Docker / SSH</li><li>vLLM</li><li>llama.cpp</li><li>Open WebUI</li><li>Caddy</li><li>nftables</li></ul>
+    <figure>
+<pre> Internet ── 80/443 ──▶ nftables (inet llmbox) ──▶ Caddy (réseau hôte, TLS, Let's Encrypt)
+                                                      │ 127.0.0.1:8080
+                                                      ▼
+                                            Open WebUI ──▶ engine:8000/v1 (vLLM ou llama.cpp, tous les GPU)
+                                                 └──── réseau Docker « llm », jamais publié ────┘</pre>
+      <figcaption class="mono">Fig. 2 · Chemin d'une requête dans llm-box</figcaption>
+    </figure>
+    <a class="src mono" href="https://github.com/vincent-abel/portfolio/tree/main/terraform/llm-box">Code source ↗</a>
+  </article>
+
+  <article class="sample">
+    <div class="num mono">04<small>/05</small></div>
+    <div class="body">
+      <p class="path mono">terraform/llm-monitoring</p>
+      <h3>Supervision d'un serveur GPU d'entraînement</h3>
+      <p>La pile d'observabilité d'une machine qui entraîne ou sert des modèles&nbsp;: métriques GPU et hôte, règles d'alerte, tableaux de bord et suivi d'expériences.</p>
+      <ul>
+        <li>Tout écoute sur la boucle locale&nbsp;; l'accès passe par un tunnel SSH, rien n'est exposé.</li>
+        <li>Alertes sur température, bridage, mémoire GPU, disque plein de checkpoints.</li>
+        <li>Configuration Prometheus et Alertmanager rendue par Terraform, tableau de bord Grafana provisionné.</li>
+      </ul>
+    </div>
+    <ul class="stack mono"><li>Terraform</li><li>DCGM exporter</li><li>node exporter</li><li>Prometheus</li><li>Alertmanager</li><li>Grafana</li><li>MLflow</li></ul>
+    <figure>
+<pre> script d'entraînement ──métriques──▶ MLflow :5000 ───────────────────────┐
+                                                                          │
+ GPU  ──▶ DCGM exporter :9400 ─┐                                          │   tout sur 127.0.0.1
+ hôte ──▶ node exporter :9100 ─┴─▶ Prometheus :9090 ──▶ Grafana :3000     │   du serveur
+                                        │ règles d'alerte                 │
+                                        └──▶ Alertmanager :9093 ──▶ webhook de messagerie
+ poste de travail ══ tunnel ssh -L ══▶ Grafana, Prometheus, Alertmanager, MLflow</pre>
+      <figcaption class="mono">Fig. 3 · Flux de métriques de llm-monitoring</figcaption>
+    </figure>
+    <a class="src mono" href="https://github.com/vincent-abel/portfolio/tree/main/terraform/llm-monitoring">Code source ↗</a>
+  </article>
+
+  <article class="sample">
+    <div class="num mono">05<small>/05</small></div>
+    <div class="body">
+      <p class="path mono">mlops</p>
+      <h3>Pipeline d'entraînement suivi dans MLflow</h3>
+      <p>Un modèle volontairement simple, entouré de la plomberie qu'exige la production&nbsp;: validation des données, suivi, registre et règle de promotion. Les mêmes étapes tournent en Python et en pipeline Kubeflow.</p>
+      <ul>
+        <li>Un lot invalide arrête le run avec un message qui nomme le problème.</li>
+        <li>Chaque version du registre remonte au code, aux données et aux réglages qui l'ont produite.</li>
+        <li>Le modèle n'est promu <code>champion</code> que s'il dépasse un plancher et bat le champion en place.</li>
+      </ul>
+    </div>
+    <ul class="stack mono"><li>Python</li><li>scikit-learn</li><li>MLflow</li><li>Kubeflow Pipelines</li><li>PostgreSQL</li><li>MinIO</li></ul>
+    <figure>
+<pre> lot de données ──▶ validation ──▶ entraînement ──▶ évaluation ──▶ registre MLflow
+                        │                          (accuracy, F1)       │ nouvelle version
+                        ✕ arrêt si lot invalide                         ▼
+                                                        F1 ≥ plancher et > champion ?
+                                                                        │ oui
+                                                                        ▼
+                                  consommateurs ──▶ models:/wine-classifier@champion</pre>
+      <figcaption class="mono">Fig. 4 · Du lot de données au modèle servi</figcaption>
+    </figure>
+    <a class="src mono" href="https://github.com/vincent-abel/portfolio/tree/main/mlops">Code source ↗</a>
+  </article>
+</section>
+
+<section id="ci" class="block">
+  <h2><span class="mono">§ 02</span>Ce que vérifie la CI</h2>
+  <p class="intro">Rien n'est déployé sur un vrai cluster ni sur du matériel GPU. Chaque push et chaque pull request passent par <a href="https://github.com/vincent-abel/portfolio/actions/workflows/validate.yml">GitHub Actions</a>, qui contrôle la syntaxe, les schémas et les configurations rendues.</p>
+  <table class="checks">
+    <thead class="mono"><tr><th>Périmètre</th><th>Contrôles</th></tr></thead>
+    <tbody>
+      <tr><td>Terraform, 4 dossiers</td><td class="mono">terraform fmt -check · init -backend=false · validate</td></tr>
+      <tr><td>Kubernetes</td><td class="mono">kubectl kustomize · kubeconform --strict (k8s 1.29, schémas CloudNativePG)</td></tr>
+      <tr><td>MLOps</td><td class="mono">ruff · pytest de bout en bout · compilation Kubeflow · docker compose config</td></tr>
+      <tr><td>Supervision</td><td class="mono">promtool check config/rules · amtool check-config · jq sur le tableau de bord</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="parcours" class="block">
+  <h2><span class="mono">§ 03</span>Parcours</h2>
+  <ol class="timeline">
+    <li><span class="mono when">2026</span><div><b>Ingénieur DevOps</b> · Diapason<p>Azure et OVH, inventaire Ansible exécuté par Rundeck, CI/CD Gitea et GitHub, secrets Infisical, Zabbix et Wazuh.</p></div></li>
+    <li><span class="mono when">2025</span><div><b>Responsable support et relation client</b> · Equisign<p>Équipe de 4, 100&nbsp;% des demandes traitées en moins de 4&nbsp;h, reprise d'environnements legacy.</p></div></li>
+    <li><span class="mono when">2024–2025</span><div><b>Responsable infrastructure et support interne</b> · Streamwide<p>Équipe internationale de 5 ingénieurs, budget d'environ 1&nbsp;M€, démarche ISO, refonte LAN/WAN&nbsp;: incidents −30&nbsp;%, débit +500&nbsp;%.</p></div></li>
+    <li><span class="mono when">2018–2023</span><div><b>Ingénieur système et réseaux, management IT</b> · Alchimie<p>Plus de 120 VM VMware et AWS, Ansible et SaltStack, logs centralisés dans Splunk.</p></div></li>
+    <li><span class="mono when">2013–2018</span><div><b>Ingénieur système et réseaux</b> · Asap-info<p>Architecture HAProxy pour 2 millions de connexions simultanées, MCO de plus de 80 VM Linux.</p></div></li>
+    <li><span class="mono when">2010–2012</span><div><b>Débuts</b> · GIE CB, Webnet, Linkbynet, Alter-Solution<p>Unix/Linux en production, dont l'infrastructure de paiement interbancaire.</p></div></li>
+  </ol>
+</section>
+
+<section id="contact" class="block contact">
+  <h2><span class="mono">§ 04</span>Contact</h2>
+  <ul class="links">
+    <li><a href="https://www.linkedin.com/in/vincent-abel-grimalt/"><span class="mono">LinkedIn</span>vincent-abel-grimalt</a></li>
+    <li><a href="https://github.com/vincent-abel"><span class="mono">GitHub</span>vincent-abel</a></li>
+  </ul>
+</section>
+
+</main>
+
+<footer class="mono">
+  <span>Page statique, HTML et CSS, sans framework.</span>
+  <a href="https://github.com/vincent-abel/portfolio/tree/main/site">Source de cette page ↗</a>
+</footer>
+
+</body>
+</html>
