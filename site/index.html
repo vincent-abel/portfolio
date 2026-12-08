@@ -28,7 +28,9 @@
 <header class="top">
   <span class="mono mark">VAG / INFRA</span>
   <nav class="mono">
-    <a href="#echantillons">Échantillons</a>
+    <a href="#infra">Infra</a>
+    <a href="#ia">IA</a>
+    <a href="#code">Code</a>
     <a href="#ci">CI</a>
     <a href="#parcours">Parcours</a>
     <a href="#contact">Contact</a>
@@ -63,12 +65,12 @@
   </ul>
 </div>
 
-<section id="echantillons" class="block">
-  <h2><span class="mono n">01</span>Échantillons d'infrastructure</h2>
-  <p class="intro">Six déploiements de référence et un harness d'agent. Les images et réglages applicatifs sont des exemples&nbsp;; ce qui compte, ce sont les motifs d'infrastructure. Toutes les valeurs publiées sont fictives (<code>example.com</code>, plages IP de documentation), les vraies vivent dans des fichiers <code>*.local.*</code> ignorés par git.</p>
+<section id="infra" class="block">
+  <h2><span class="mono n">01</span>Infrastructure</h2>
+  <p class="intro">Quatre déploiements de référence&nbsp;: base de données en haute disponibilité, serveur GPU d'inférence et sa supervision. Les images et réglages applicatifs sont des exemples&nbsp;; ce qui compte, ce sont les motifs d'infrastructure. Toutes les valeurs publiées sont fictives (<code>example.com</code>, plages IP de documentation), les vraies vivent dans des fichiers <code>*.local.*</code> ignorés par git.</p>
 
   <article class="sample">
-    <div class="num mono">01<small>/07</small></div>
+    <div class="num mono">01<small>/04</small></div>
     <div class="body">
       <p class="path mono">kube/pg-ha</p>
       <h3>Application deux tiers hautement disponible sur Kubernetes</h3>
@@ -142,7 +144,7 @@
   </article>
 
   <article class="sample">
-    <div class="num mono">02<small>/07</small></div>
+    <div class="num mono">02<small>/04</small></div>
     <div class="body">
       <p class="path mono">terraform/pg-ha</p>
       <h3>La même plateforme, entièrement en Terraform</h3>
@@ -158,7 +160,7 @@
   </article>
 
   <article class="sample">
-    <div class="num mono">03<small>/07</small></div>
+    <div class="num mono">03<small>/04</small></div>
     <div class="body">
       <p class="path mono">terraform/llm-box</p>
       <h3>LLM auto-hébergé sur un serveur GPU</h3>
@@ -216,7 +218,7 @@
   </article>
 
   <article class="sample">
-    <div class="num mono">04<small>/07</small></div>
+    <div class="num mono">04<small>/04</small></div>
     <div class="body">
       <p class="path mono">terraform/llm-monitoring</p>
       <h3>Supervision d'un serveur GPU d'entraînement</h3>
@@ -277,9 +279,14 @@
     </figure>
     <a class="src mono" href="https://github.com/vincent-abel/portfolio/tree/main/terraform/llm-monitoring">Code source ↗</a>
   </article>
+</section>
+
+<section id="ia" class="block">
+  <h2><span class="mono n">02</span>IA et MLOps</h2>
+  <p class="intro">Les outils autour des modèles&nbsp;: un pipeline d'entraînement suivi dans MLflow et un agent Claude déployé avec Terraform. Le serveur GPU qui fait tourner les modèles et sa supervision sont dans la partie Infrastructure.</p>
 
   <article class="sample">
-    <div class="num mono">05<small>/07</small></div>
+    <div class="num mono">01<small>/02</small></div>
     <div class="body">
       <p class="path mono">mlops</p>
       <h3>Pipeline d'entraînement suivi dans MLflow</h3>
@@ -344,7 +351,7 @@
   </article>
 
   <article class="sample">
-    <div class="num mono">06<small>/07</small></div>
+    <div class="num mono">02<small>/02</small></div>
     <div class="body">
       <p class="path mono">terraform/claude-agents</p>
       <h3>Un agent Claude géré comme de l'infrastructure</h3>
@@ -420,8 +427,14 @@
     </figure>
     <a class="src mono" href="https://github.com/vincent-abel/portfolio/tree/main/terraform/claude-agents">Code source ↗</a>
   </article>
+</section>
+
+<section id="code" class="block">
+  <h2><span class="mono n">03</span>Code</h2>
+  <p class="intro">Du code applicatif, vérifié en CI comme le reste&nbsp;: lint, typage strict et tests sans réseau.</p>
+
   <article class="sample">
-    <div class="num mono">07<small>/07</small></div>
+    <div class="num mono">01<small>/01</small></div>
     <div class="body">
       <p class="path mono">agent-harness</p>
       <h3>Un harness d'agent de code, garde-fous compris</h3>
@@ -499,7 +512,7 @@
 </section>
 
 <section id="ci" class="block">
-  <h2><span class="mono n">02</span>Ce que vérifie la CI</h2>
+  <h2><span class="mono n">04</span>Ce que vérifie la CI</h2>
   <p class="intro">Rien n'est déployé sur un vrai cluster ni sur du matériel GPU. Chaque push et chaque pull request passent par <a href="https://github.com/vincent-abel/portfolio/actions/workflows/validate.yml">GitHub Actions</a>, qui contrôle la syntaxe, les schémas et les configurations rendues.</p>
   <table class="checks">
     <thead class="mono"><tr><th>Périmètre</th><th>Contrôles</th></tr></thead>
@@ -514,7 +527,7 @@
 </section>
 
 <section id="parcours" class="block">
-  <h2><span class="mono n">03</span>Parcours</h2>
+  <h2><span class="mono n">05</span>Parcours</h2>
   <ol class="timeline">
     <li><span class="mono when">2026</span><div><b>Ingénieur DevOps</b> · Diapason<p>Azure et OVH, inventaire Ansible exécuté par Rundeck, CI/CD Gitea et GitHub, secrets Infisical, Zabbix et Wazuh.</p></div></li>
     <li><span class="mono when">2025</span><div><b>Responsable support et relation client</b> · Equisign<p>Équipe de 4, 100&nbsp;% des demandes traitées en moins de 4&nbsp;h, reprise d'environnements legacy.</p></div></li>
@@ -526,7 +539,7 @@
 </section>
 
 <section id="contact" class="block contact">
-  <h2><span class="mono n">04</span>Contact</h2>
+  <h2><span class="mono n">06</span>Contact</h2>
   <ul class="links">
     <li><a href="https://www.linkedin.com/in/vincent-abel-grimalt/"><span class="mono">LinkedIn</span>vincent-abel-grimalt</a></li>
     <li><a href="https://github.com/vincent-abel"><span class="mono">GitHub</span>vincent-abel</a></li>
