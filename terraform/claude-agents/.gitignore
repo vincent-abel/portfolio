@@ -1,0 +1,5 @@
+# Terraform's working files, and the state, which holds IDs and settings of the organization.
+.terraform/
+*.tfstate
+*.tfstate.*
+crash.log

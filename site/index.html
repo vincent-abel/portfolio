@@ -65,10 +65,10 @@
 
 <section id="echantillons" class="block">
   <h2><span class="mono n">01</span>Échantillons d'infrastructure</h2>
-  <p class="intro">Cinq déploiements de référence. Les images et réglages applicatifs sont des exemples&nbsp;; ce qui compte, ce sont les motifs d'infrastructure. Toutes les valeurs publiées sont fictives (<code>example.com</code>, plages IP de documentation), les vraies vivent dans des fichiers <code>*.local.*</code> ignorés par git.</p>
+  <p class="intro">Six déploiements de référence. Les images et réglages applicatifs sont des exemples&nbsp;; ce qui compte, ce sont les motifs d'infrastructure. Toutes les valeurs publiées sont fictives (<code>example.com</code>, plages IP de documentation), les vraies vivent dans des fichiers <code>*.local.*</code> ignorés par git.</p>
 
   <article class="sample">
-    <div class="num mono">01<small>/05</small></div>
+    <div class="num mono">01<small>/06</small></div>
     <div class="body">
       <p class="path mono">kube/pg-ha</p>
       <h3>Application deux tiers hautement disponible sur Kubernetes</h3>
@@ -142,7 +142,7 @@
   </article>
 
   <article class="sample">
-    <div class="num mono">02<small>/05</small></div>
+    <div class="num mono">02<small>/06</small></div>
     <div class="body">
       <p class="path mono">terraform/pg-ha</p>
       <h3>La même plateforme, entièrement en Terraform</h3>
@@ -158,7 +158,7 @@
   </article>
 
   <article class="sample">
-    <div class="num mono">03<small>/05</small></div>
+    <div class="num mono">03<small>/06</small></div>
     <div class="body">
       <p class="path mono">terraform/llm-box</p>
       <h3>LLM auto-hébergé sur un serveur GPU</h3>
@@ -216,7 +216,7 @@
   </article>
 
   <article class="sample">
-    <div class="num mono">04<small>/05</small></div>
+    <div class="num mono">04<small>/06</small></div>
     <div class="body">
       <p class="path mono">terraform/llm-monitoring</p>
       <h3>Supervision d'un serveur GPU d'entraînement</h3>
@@ -279,7 +279,7 @@
   </article>
 
   <article class="sample">
-    <div class="num mono">05<small>/05</small></div>
+    <div class="num mono">05<small>/06</small></div>
     <div class="body">
       <p class="path mono">mlops</p>
       <h3>Pipeline d'entraînement suivi dans MLflow</h3>
@@ -342,6 +342,84 @@
     </figure>
     <a class="src mono" href="https://github.com/vincent-abel/portfolio/tree/main/mlops">Code source ↗</a>
   </article>
+
+  <article class="sample">
+    <div class="num mono">06<small>/06</small></div>
+    <div class="body">
+      <p class="path mono">terraform/claude-agents</p>
+      <h3>Un agent Claude géré comme de l'infrastructure</h3>
+      <p>Un agent Claude Managed Agents relit chaque matin un dépôt d'infrastructure et publie ses constats dans le chat de l'équipe. Tout est déclaré avec le provider Terraform officiel d'Anthropic, en bêta&nbsp;: workspace, identité de CI, bac à sable, secrets, planification et plafonds de dépense.</p>
+      <ul>
+        <li>Deux configurations, deux identités&nbsp;: un admin crée le workspace une fois, puis la CI déploie l'agent avec un jeton d'une heure obtenu par OIDC, sans clé stockée.</li>
+        <li>Le bac à sable ne sort que vers les registres de paquets et l'API du chat. Le jeton du chat est substitué à la sortie et n'apparaît ni dans le conteneur, ni dans le plan, ni dans le state.</li>
+        <li>Chaque session a un budget plafonné et un livrable noté&nbsp;: un correcteur renvoie le rapport tant qu'il ne respecte pas la grille.</li>
+      </ul>
+    </div>
+    <ul class="stack mono"><li>Terraform</li><li>Provider Anthropic</li><li>Claude Managed Agents</li><li>GitHub Actions OIDC</li></ul>
+    <figure>
+<svg class="dg" viewBox="0 0 880 340" role="img" aria-label="Deux configurations Terraform : un admin crée le workspace, le compte de service et la règle de fédération ; la CI GitHub Actions obtient un jeton d'une heure et déploie l'environnement, le coffre, l'agent et la planification ; chaque matin une session relit le dépôt, un correcteur la note, puis un résumé part dans le chat">
+  <defs><marker id="f5a" viewBox="0 0 8 8" refX="7.5" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0.5 L8 4 L0 7.5 z"/></marker></defs>
+  <rect class="g" x="330" y="10" width="540" height="150"/>
+  <text class="k" x="344" y="152" text-anchor="start">agent/ · CI à chaque push, jeton limité au workspace</text>
+  <rect class="g" x="10" y="10" width="290" height="220"/>
+  <text class="k" x="24" y="222" text-anchor="start">team/ · admin de l'organisation, une fois</text>
+  <rect class="b" x="24" y="40" width="240" height="44"/>
+  <text class="t" x="144.0" y="59.0" text-anchor="middle">Workspace infra</text>
+  <text class="s" x="144.0" y="74.0" text-anchor="middle">plafond de dépense mensuel</text>
+  <rect class="b" x="24" y="100" width="240" height="44"/>
+  <text class="t" x="144.0" y="119.0" text-anchor="middle">Compte de service CI</text>
+  <text class="s" x="144.0" y="134.0" text-anchor="middle">rôle workspace_developer</text>
+  <rect class="b" x="24" y="160" width="240" height="44"/>
+  <text class="t" x="144.0" y="179.0" text-anchor="middle">Règle de fédération</text>
+  <text class="s" x="144.0" y="194.0" text-anchor="middle">OIDC GitHub, push sur main</text>
+  <rect class="b" x="344" y="70" width="150" height="44"/>
+  <text class="t" x="419.0" y="89.0" text-anchor="middle">GitHub Actions</text>
+  <text class="s" x="419.0" y="104.0" text-anchor="middle">terraform apply</text>
+  <path class="l" d="M264 182 H306 V92 H342" marker-end="url(#f5a)"/>
+  <text class="s" x="302" y="156" text-anchor="end">jeton 1 h</text>
+  <rect class="b" x="520" y="32" width="160" height="44"/>
+  <text class="t" x="600.0" y="51.0" text-anchor="middle">Environnement</text>
+  <text class="s" x="600.0" y="66.0" text-anchor="middle">sortie : paquets + chat</text>
+  <rect class="b" x="700" y="32" width="160" height="44"/>
+  <text class="t" x="780.0" y="51.0" text-anchor="middle">Coffre</text>
+  <text class="s" x="780.0" y="66.0" text-anchor="middle">substitué en sortie</text>
+  <rect class="b" x="520" y="96" width="160" height="44"/>
+  <text class="t" x="600.0" y="115.0" text-anchor="middle">Agent</text>
+  <text class="s" x="600.0" y="130.0" text-anchor="middle">modèle, prompt, outils</text>
+  <rect class="b hl" x="700" y="96" width="160" height="44"/>
+  <text class="t" x="780.0" y="115.0" text-anchor="middle">Déploiement</text>
+  <text class="s" x="780.0" y="130.0" text-anchor="middle">07:00 · 5 $ par session</text>
+  <path class="l" d="M494 92 H508"/>
+  <path class="l" d="M508 54 V118"/>
+  <path class="l" d="M508 54 H518" marker-end="url(#f5a)"/>
+  <path class="l" d="M508 118 H518" marker-end="url(#f5a)"/>
+  <path class="l" d="M780 140 V176 H395 V198" marker-end="url(#f5a)"/>
+  <text class="s" x="588" y="170" text-anchor="middle">chaque matin</text>
+  <rect class="b" x="330" y="200" width="130" height="44"/>
+  <text class="t" x="395.0" y="219.0" text-anchor="middle">Session</text>
+  <text class="s" x="395.0" y="234.0" text-anchor="middle">dépôt cloné</text>
+  <rect class="b" x="490" y="200" width="150" height="44"/>
+  <text class="t" x="565.0" y="219.0" text-anchor="middle">Revue du dépôt</text>
+  <text class="s" x="565.0" y="234.0" text-anchor="middle">linters + jugement</text>
+  <rect class="b" x="670" y="200" width="200" height="44"/>
+  <text class="t" x="770.0" y="219.0" text-anchor="middle">Correcteur</text>
+  <text class="s" x="770.0" y="234.0" text-anchor="middle">grille, 3 passes au plus</text>
+  <path class="l" d="M460 222 H488" marker-end="url(#f5a)"/>
+  <path class="l" d="M640 222 H668" marker-end="url(#f5a)"/>
+  <path class="l" d="M700 244 V266 H565 V246" marker-end="url(#f5a)"/>
+  <text class="s" x="632" y="282" text-anchor="middle">à reprendre</text>
+  <path class="l" d="M830 244 V288" marker-end="url(#f5a)"/>
+  <text class="s" x="820" y="270" text-anchor="end">conforme</text>
+  <rect class="b hl" x="670" y="290" width="200" height="40"/>
+  <text class="t" x="770.0" y="314.0" text-anchor="middle">Résumé dans le chat</text>
+  <text class="s" x="24" y="276" text-anchor="start">Aucune clé stockée dans la CI.</text>
+  <text class="s" x="24" y="292" text-anchor="start">Jetons absents du plan et du state.</text>
+  <text class="s" x="24" y="308" text-anchor="start">Suppression bloquée par défaut.</text>
+</svg>
+      <figcaption class="mono">Fig. 5 · Du dépôt de code à l'agent planifié</figcaption>
+    </figure>
+    <a class="src mono" href="https://github.com/vincent-abel/portfolio/tree/main/terraform/claude-agents">Code source ↗</a>
+  </article>
 </section>
 
 <section id="ci" class="block">
@@ -350,7 +428,7 @@
   <table class="checks">
     <thead class="mono"><tr><th>Périmètre</th><th>Contrôles</th></tr></thead>
     <tbody>
-      <tr><td>Terraform, 4 dossiers</td><td class="mono">terraform fmt -check · init -backend=false · validate</td></tr>
+      <tr><td>Terraform, 6 dossiers</td><td class="mono">terraform fmt -check · init -backend=false · validate</td></tr>
       <tr><td>Kubernetes</td><td class="mono">kubectl kustomize · kubeconform --strict (k8s 1.29, schémas CloudNativePG)</td></tr>
       <tr><td>MLOps</td><td class="mono">ruff · pytest de bout en bout · compilation Kubeflow · docker compose config</td></tr>
       <tr><td>Supervision</td><td class="mono">promtool check config/rules · amtool check-config · jq sur le tableau de bord</td></tr>
