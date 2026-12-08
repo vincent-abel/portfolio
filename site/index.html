@@ -30,7 +30,6 @@
   <nav class="mono">
     <a href="#infra">Infra</a>
     <a href="#ia">IA</a>
-    <a href="#code">Code</a>
     <a href="#ci">CI</a>
     <a href="#parcours">Parcours</a>
     <a href="#contact">Contact</a>
@@ -282,11 +281,11 @@
 </section>
 
 <section id="ia" class="block">
-  <h2><span class="mono n">02</span>IA et MLOps</h2>
-  <p class="intro">Les outils autour des modèles&nbsp;: un pipeline d'entraînement suivi dans MLflow et un agent Claude déployé avec Terraform. Le serveur GPU qui fait tourner les modèles et sa supervision sont dans la partie Infrastructure.</p>
+  <h2><span class="mono n">02</span>IA</h2>
+  <p class="intro">Les outils autour des modèles&nbsp;: un pipeline d'entraînement suivi dans MLflow, un agent Claude déployé avec Terraform et un harness d'agent de code en Python. Le serveur GPU qui fait tourner les modèles et sa supervision sont dans la partie Infrastructure.</p>
 
   <article class="sample">
-    <div class="num mono">01<small>/02</small></div>
+    <div class="num mono">01<small>/03</small></div>
     <div class="body">
       <p class="path mono">mlops</p>
       <h3>Pipeline d'entraînement suivi dans MLflow</h3>
@@ -351,7 +350,7 @@
   </article>
 
   <article class="sample">
-    <div class="num mono">02<small>/02</small></div>
+    <div class="num mono">02<small>/03</small></div>
     <div class="body">
       <p class="path mono">terraform/claude-agents</p>
       <h3>Un agent Claude géré comme de l'infrastructure</h3>
@@ -427,14 +426,9 @@
     </figure>
     <a class="src mono" href="https://github.com/vincent-abel/portfolio/tree/main/terraform/claude-agents">Code source ↗</a>
   </article>
-</section>
-
-<section id="code" class="block">
-  <h2><span class="mono n">03</span>Code</h2>
-  <p class="intro">Du code applicatif, vérifié en CI comme le reste&nbsp;: lint, typage strict et tests sans réseau.</p>
 
   <article class="sample">
-    <div class="num mono">01<small>/01</small></div>
+    <div class="num mono">03<small>/03</small></div>
     <div class="body">
       <p class="path mono">agent-harness</p>
       <h3>Un harness d'agent de code, garde-fous compris</h3>
@@ -512,7 +506,7 @@
 </section>
 
 <section id="ci" class="block">
-  <h2><span class="mono n">04</span>Ce que vérifie la CI</h2>
+  <h2><span class="mono n">03</span>Ce que vérifie la CI</h2>
   <p class="intro">Rien n'est déployé sur un vrai cluster ni sur du matériel GPU. Chaque push et chaque pull request passent par <a href="https://github.com/vincent-abel/portfolio/actions/workflows/validate.yml">GitHub Actions</a>, qui contrôle la syntaxe, les schémas et les configurations rendues.</p>
   <table class="checks">
     <thead class="mono"><tr><th>Périmètre</th><th>Contrôles</th></tr></thead>
@@ -527,7 +521,7 @@
 </section>
 
 <section id="parcours" class="block">
-  <h2><span class="mono n">05</span>Parcours</h2>
+  <h2><span class="mono n">04</span>Parcours</h2>
   <ol class="timeline">
     <li><span class="mono when">2026</span><div><b>Ingénieur DevOps</b> · Diapason<p>Azure et OVH, inventaire Ansible exécuté par Rundeck, CI/CD Gitea et GitHub, secrets Infisical, Zabbix et Wazuh.</p></div></li>
     <li><span class="mono when">2025</span><div><b>Responsable support et relation client</b> · Equisign<p>Équipe de 4, 100&nbsp;% des demandes traitées en moins de 4&nbsp;h, reprise d'environnements legacy.</p></div></li>
@@ -539,7 +533,7 @@
 </section>
 
 <section id="contact" class="block contact">
-  <h2><span class="mono n">06</span>Contact</h2>
+  <h2><span class="mono n">05</span>Contact</h2>
   <ul class="links">
     <li><a href="https://www.linkedin.com/in/vincent-abel-grimalt/"><span class="mono">LinkedIn</span>vincent-abel-grimalt</a></li>
     <li><a href="https://github.com/vincent-abel"><span class="mono">GitHub</span>vincent-abel</a></li>
