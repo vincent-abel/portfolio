@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Vincent Abel · Infrastructure</title>
-<meta name="description" content="Responsable infrastructure, Lead Infra et Cloud. Échantillons d'infrastructure : Kubernetes, Terraform, PostgreSQL HA, serveurs GPU, supervision, MLOps.">
+<meta name="description" content="Responsable infrastructure, Lead Infra et Cloud. Échantillons d'infrastructure : Kubernetes, Terraform, PostgreSQL HA, serveurs GPU, supervision, MLOps, harness d'agent LLM.">
 <link rel="canonical" href="https://vincent-abel.github.io/portfolio/">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="fr_FR">
 <meta property="og:url" content="https://vincent-abel.github.io/portfolio/">
 <meta property="og:title" content="Vincent Abel · Responsable infrastructure, Lead Infra &amp; Cloud">
-<meta property="og:description" content="Déploiements de référence vérifiés par la CI : Kubernetes, Terraform, PostgreSQL HA, serveurs GPU, supervision, MLOps.">
+<meta property="og:description" content="Déploiements de référence vérifiés par la CI : Kubernetes, Terraform, PostgreSQL HA, serveurs GPU, supervision, MLOps, harness d'agent LLM.">
 <meta property="og:image" content="https://vincent-abel.github.io/portfolio/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -65,10 +65,10 @@
 
 <section id="echantillons" class="block">
   <h2><span class="mono n">01</span>Échantillons d'infrastructure</h2>
-  <p class="intro">Six déploiements de référence. Les images et réglages applicatifs sont des exemples&nbsp;; ce qui compte, ce sont les motifs d'infrastructure. Toutes les valeurs publiées sont fictives (<code>example.com</code>, plages IP de documentation), les vraies vivent dans des fichiers <code>*.local.*</code> ignorés par git.</p>
+  <p class="intro">Six déploiements de référence et un harness d'agent. Les images et réglages applicatifs sont des exemples&nbsp;; ce qui compte, ce sont les motifs d'infrastructure. Toutes les valeurs publiées sont fictives (<code>example.com</code>, plages IP de documentation), les vraies vivent dans des fichiers <code>*.local.*</code> ignorés par git.</p>
 
   <article class="sample">
-    <div class="num mono">01<small>/06</small></div>
+    <div class="num mono">01<small>/07</small></div>
     <div class="body">
       <p class="path mono">kube/pg-ha</p>
       <h3>Application deux tiers hautement disponible sur Kubernetes</h3>
@@ -142,7 +142,7 @@
   </article>
 
   <article class="sample">
-    <div class="num mono">02<small>/06</small></div>
+    <div class="num mono">02<small>/07</small></div>
     <div class="body">
       <p class="path mono">terraform/pg-ha</p>
       <h3>La même plateforme, entièrement en Terraform</h3>
@@ -158,7 +158,7 @@
   </article>
 
   <article class="sample">
-    <div class="num mono">03<small>/06</small></div>
+    <div class="num mono">03<small>/07</small></div>
     <div class="body">
       <p class="path mono">terraform/llm-box</p>
       <h3>LLM auto-hébergé sur un serveur GPU</h3>
@@ -216,7 +216,7 @@
   </article>
 
   <article class="sample">
-    <div class="num mono">04<small>/06</small></div>
+    <div class="num mono">04<small>/07</small></div>
     <div class="body">
       <p class="path mono">terraform/llm-monitoring</p>
       <h3>Supervision d'un serveur GPU d'entraînement</h3>
@@ -279,7 +279,7 @@
   </article>
 
   <article class="sample">
-    <div class="num mono">05<small>/06</small></div>
+    <div class="num mono">05<small>/07</small></div>
     <div class="body">
       <p class="path mono">mlops</p>
       <h3>Pipeline d'entraînement suivi dans MLflow</h3>
@@ -344,7 +344,7 @@
   </article>
 
   <article class="sample">
-    <div class="num mono">06<small>/06</small></div>
+    <div class="num mono">06<small>/07</small></div>
     <div class="body">
       <p class="path mono">terraform/claude-agents</p>
       <h3>Un agent Claude géré comme de l'infrastructure</h3>
@@ -420,6 +420,82 @@
     </figure>
     <a class="src mono" href="https://github.com/vincent-abel/portfolio/tree/main/terraform/claude-agents">Code source ↗</a>
   </article>
+  <article class="sample">
+    <div class="num mono">07<small>/07</small></div>
+    <div class="body">
+      <p class="path mono">agent-harness</p>
+      <h3>Un harness d'agent de code, garde-fous compris</h3>
+      <p>La boucle qui fait travailler un modèle sur un dépôt&nbsp;: il propose des appels d'outils, le harness les contrôle, les exécute dans un espace confiné et lui renvoie les résultats. Le même code pilote un serveur local compatible OpenAI ou Claude par le SDK Anthropic. C'est une réimplémentation en Python du harness d'un de mes projets privés, écrit dans un autre langage.</p>
+      <ul>
+        <li>Chaque niveau de permission exige son mot&nbsp;: <code>y</code> pour une modification dont le diff est affiché, <code>approve</code> pour une commande. Un refus revient au modèle comme un échec, et le tour continue.</li>
+        <li>Les chemins restent dans la racine du projet, hors de <code>.git</code>, liens symboliques compris. Une modification doit correspondre exactement une fois et ne peut ni vider un fichier ni supprimer un gros bloc d'un coup.</li>
+        <li>Les réponses du modèle sont traitées comme des entrées non fiables (tailles plafonnées, aucune redirection suivie), et la lecture de pages web refuse toute adresse interne.</li>
+      </ul>
+    </div>
+    <ul class="stack mono"><li>Python</li><li>SDK Anthropic</li><li>API compatible OpenAI</li><li>pytest</li><li>mypy</li></ul>
+    <figure>
+<svg class="dg" viewBox="0 0 880 352" role="img" aria-label="Boucle d'agent : trois adaptateurs de modèle alimentent Agent.run ; chaque appel d'outil passe par la politique puis le registre et reste confiné au workspace ; refus et erreurs reviennent au modèle ; chaque outil exige un mot différent">
+  <defs><marker id="f6a" viewBox="0 0 8 8" refX="7.5" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0.5 L8 4 L0 7.5 z"/></marker></defs>
+  <rect class="g" x="620" y="10" width="250" height="338"/>
+  <text class="k" x="634" y="340" text-anchor="start">outil · ce que tape l'utilisateur</text>
+  <rect class="g" x="10" y="10" width="250" height="230"/>
+  <text class="k" x="24" y="232" text-anchor="start">models/ · un protocole, trois adaptateurs</text>
+  <rect class="b" x="24" y="36" width="222" height="44"/>
+  <text class="t" x="135.0" y="55.0" text-anchor="middle">Serveur compatible OpenAI</text>
+  <text class="s" x="135.0" y="70.0" text-anchor="middle">flux SSE, bibliothèque standard</text>
+  <rect class="b" x="24" y="96" width="222" height="44"/>
+  <text class="t" x="135.0" y="115.0" text-anchor="middle">Claude</text>
+  <text class="s" x="135.0" y="130.0" text-anchor="middle">SDK anthropic, en flux</text>
+  <rect class="b" x="24" y="156" width="222" height="44"/>
+  <text class="t" x="135.0" y="175.0" text-anchor="middle">Modèle scripté</text>
+  <text class="s" x="135.0" y="190.0" text-anchor="middle">tests et démo, sans réseau</text>
+  <path class="l" d="M246 58 H274"/>
+  <path class="l" d="M246 118 H274"/>
+  <path class="l" d="M246 178 H274"/>
+  <path class="l" d="M274 58 V178"/>
+  <path class="l" d="M274 118 H298" marker-end="url(#f6a)"/>
+  <rect class="b hl" x="300" y="96" width="240" height="44"/>
+  <text class="t" x="420.0" y="115.0" text-anchor="middle">Agent.run</text>
+  <text class="s" x="420.0" y="130.0" text-anchor="middle">texte seul → réponse finale</text>
+  <path class="l" d="M420 140 V166" marker-end="url(#f6a)"/>
+  <text class="s" x="428" y="158" text-anchor="start">appels d'outils</text>
+  <rect class="b" x="300" y="168" width="240" height="44"/>
+  <text class="t" x="420.0" y="187.0" text-anchor="middle">Politique</text>
+  <text class="s" x="420.0" y="202.0" text-anchor="middle">outil inconnu refusé, mot exigé</text>
+  <path class="l" d="M420 212 V238" marker-end="url(#f6a)"/>
+  <rect class="b" x="300" y="240" width="240" height="44"/>
+  <text class="t" x="420.0" y="259.0" text-anchor="middle">Registre</text>
+  <text class="s" x="420.0" y="274.0" text-anchor="middle">arguments vérifiés, sortie 64 Kio</text>
+  <path class="l" d="M420 284 V302" marker-end="url(#f6a)"/>
+  <rect class="b" x="300" y="304" width="240" height="44"/>
+  <text class="t" x="420.0" y="323.0" text-anchor="middle">Workspace</text>
+  <text class="s" x="420.0" y="338.0" text-anchor="middle">racine seule, .git exclu</text>
+  <path class="l" d="M540 262 H566 V118 H542" marker-end="url(#f6a)"/>
+  <path class="l d" d="M540 190 H566"/>
+  <text class="s" x="572" y="112" text-anchor="start">retour</text>
+  <text class="s" x="572" y="198" text-anchor="start">refus</text>
+  <rect class="b" x="634" y="36" width="222" height="44"/>
+  <text class="t" x="745.0" y="55.0" text-anchor="middle">read · search · tool_search</text>
+  <text class="s" x="745.0" y="70.0" text-anchor="middle">libre</text>
+  <rect class="b" x="634" y="96" width="222" height="44"/>
+  <text class="t" x="745.0" y="115.0" text-anchor="middle">edit · write</text>
+  <text class="s" x="745.0" y="130.0" text-anchor="middle">y ou yes, après le diff</text>
+  <rect class="b" x="634" y="156" width="222" height="44"/>
+  <text class="t" x="745.0" y="175.0" text-anchor="middle">web_fetch</text>
+  <text class="s" x="745.0" y="190.0" text-anchor="middle">yes, adresses publiques seules</text>
+  <rect class="b hl" x="634" y="216" width="222" height="44"/>
+  <text class="t" x="745.0" y="235.0" text-anchor="middle">run</text>
+  <text class="s" x="745.0" y="250.0" text-anchor="middle">approve, sans shell, délai borné</text>
+  <text class="s" x="634" y="286" text-anchor="start">Un « y » isolé</text>
+  <text class="s" x="634" y="302" text-anchor="start">n'approuve jamais une commande.</text>
+  <text class="s" x="24" y="270" text-anchor="start">Refus et erreurs reviennent</text>
+  <text class="s" x="24" y="286" text-anchor="start">au modèle comme résultats</text>
+  <text class="s" x="24" y="302" text-anchor="start">en échec : le tour continue.</text>
+</svg>
+      <figcaption class="mono">Fig. 6 · Du modèle à l'outil, en passant par la politique</figcaption>
+    </figure>
+    <a class="src mono" href="https://github.com/vincent-abel/portfolio/tree/main/agent-harness">Code source ↗</a>
+  </article>
 </section>
 
 <section id="ci" class="block">
@@ -432,6 +508,7 @@
       <tr><td>Kubernetes</td><td class="mono">kubectl kustomize · kubeconform --strict (k8s 1.29, schémas CloudNativePG)</td></tr>
       <tr><td>MLOps</td><td class="mono">ruff · pytest de bout en bout · compilation Kubeflow · docker compose config</td></tr>
       <tr><td>Supervision</td><td class="mono">promtool check config/rules · amtool check-config · jq sur le tableau de bord</td></tr>
+      <tr><td>Harness d'agent</td><td class="mono">ruff · mypy --strict · pytest, 69 tests sans réseau</td></tr>
     </tbody>
   </table>
 </section>

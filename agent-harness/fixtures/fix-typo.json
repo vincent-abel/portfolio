@@ -1,0 +1,20 @@
+{
+  "turns": [
+    {
+      "text": "I'll look for the greeting first.",
+      "toolCalls": [{ "name": "search", "arguments": { "pattern": "Helo" } }]
+    },
+    {
+      "toolCalls": [
+        {
+          "name": "edit",
+          "arguments": {
+            "path": "greet.py",
+            "edits": [{ "old_string": "\"Helo, \"", "new_string": "\"Hello, \"" }]
+          }
+        }
+      ]
+    },
+    { "raw": "<think>The edit was applied, nothing else to change.</think>Fixed the typo in greet.py: \"Helo\" is now \"Hello\"." }
+  ]
+}

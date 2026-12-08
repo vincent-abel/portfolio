@@ -1,0 +1,7 @@
+{
+  "_comment": "Example values. Copy this file to harness.local.json (git-ignored) and set your own.",
+  "provider": "openai",
+  "model_url": "https://llm.example.com/v1",
+  "model_name": "example-coder",
+  "anthropic_model": "claude-opus-5-5"
+}

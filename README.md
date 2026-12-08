@@ -2,7 +2,7 @@
 
 [![Validate](https://github.com/vincent-abel/portfolio/actions/workflows/validate.yml/badge.svg)](https://github.com/vincent-abel/portfolio/actions/workflows/validate.yml)
 
-Infrastructure samples by Vincent Abel-Grimalt, written as reference deployments for Kubernetes, Terraform, Linux networking, GPU hosts, and ML pipelines. The application images and settings are placeholders; the infrastructure patterns are the point.
+Infrastructure samples by Vincent Abel-Grimalt, written as reference deployments for Kubernetes, Terraform, Linux networking, GPU hosts, and ML pipelines, plus an LLM agent harness. The application images and settings are placeholders; the infrastructure patterns are the point.
 
 ## Samples
 
@@ -14,6 +14,7 @@ Infrastructure samples by Vincent Abel-Grimalt, written as reference deployments
 | [mlops](mlops/README.md) | Training pipeline with data validation, MLflow tracking, a model registry with a promotion rule, and the same steps as a Kubeflow pipeline; MLflow server on Postgres and MinIO | Python, scikit-learn, MLflow, Kubeflow Pipelines, Docker Compose |
 | [terraform/llm-monitoring](terraform/llm-monitoring/README.md) | Loopback-only GPU and host metrics, alert rules, dashboards, and experiment tracking for a GPU host, reached over an SSH tunnel | Terraform, Docker over SSH, DCGM exporter, node exporter, Prometheus, Alertmanager, Grafana, MLflow |
 | [terraform/claude-agents](terraform/claude-agents/README.md) | A scheduled Claude Managed Agent that reviews an infrastructure repository every weekday and posts findings to chat: team workspace with a spend limit, keyless CI through GitHub OIDC, sandbox with an egress allow-list, vaulted token, per-session budget, graded outcome | Terraform, Anthropic provider, Claude Managed Agents, GitHub Actions OIDC |
+| [agent-harness](agent-harness/README.md) | Coding-agent harness: model loop, approval policy with one typed word per permission level, tools confined to a workspace, SSRF-guarded web fetch, streaming clients for OpenAI-compatible servers and Claude (Python reimplementation of a private project) | Python, Anthropic SDK, OpenAI-compatible API, pytest, mypy |
 
 ## CI checks
 
@@ -23,6 +24,7 @@ Every push and pull request runs [.github/workflows/validate.yml](.github/workfl
 - `kube/pg-ha` builds `overlay.example` with throwaway keys via `kubectl kustomize` and checks the rendered manifests and `maintenance/migrate-job.yaml` in strict mode with `kubeconform` against Kubernetes 1.29 and CloudNativePG schemas.
 - `mlops` runs `ruff`, then `pytest`: the pipeline end to end against a temporary MLflow store (promotion of a good model, a weak model kept out, each data rule rejecting a bad batch) and the compilation of the Kubeflow pipeline. `docker compose config` checks the MLflow stack.
 - `terraform/llm-monitoring` renders its templates via [ci/render-monitoring](ci/render-monitoring/main.tf) (Prometheus config, alert rules, and Alertmanager with and without a webhook), checks them with `promtool check config`, `promtool check rules`, and `amtool check-config`, and verifies the Grafana dashboard JSON with `jq`.
+- `agent-harness` runs `ruff`, `mypy --strict` and `pytest` (69 tests, no network): the agent loop and approval policy, path confinement, edit guards, process timeouts, a streaming client against a loopback server, the Anthropic adapter against a stand-in client, and the web fetch URL checks.
 
 ## Conventions
 

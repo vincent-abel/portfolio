@@ -119,3 +119,22 @@ jobs:
         run: |
           cp mlflow.env.example mlflow.local.env
           docker compose config -q
+
+  agent-harness:
+    name: Agent harness (agent-harness)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: agent-harness
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - name: Install
+        run: uv sync --frozen --python 3.12
+      - name: Lint and types
+        run: |
+          uv run ruff check .
+          uv run ruff format --check .
+          uv run mypy
+      - name: Tests (agent loop, policy, confinement, model clients, URL guard)
+        run: uv run pytest -q
