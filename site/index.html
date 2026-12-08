@@ -68,22 +68,61 @@
     </div>
     <ul class="stack mono"><li>Kubernetes</li><li>Kustomize</li><li>CloudNativePG</li><li>Helm</li><li>Terraform</li></ul>
     <figure>
-<pre>            clients / navigateurs
-                   │  TLS passthrough (L4)
-          ┌────────▼─────────┐   Service LoadBalancer
-          │  gateway :9443   │   externalTrafficPolicy: Local
-          └───┬──────┬───────┘
-     ┌────────┘      │       └────────┐
- ┌───▼────┐     ┌────▼───┐       ┌────▼───┐   StatefulSet, 3 pods
- │gateway │     │gateway │       │gateway │   gateway + console sur 127.0.0.1
- │console │     │console │       │console │   un volume de journal par pod
- └───┬────┘     └────┬───┘       └────┬───┘
-     └──────────┬────┴────────────────┘
-                │  pg-rw (toujours le primaire), TLS verify-full
-     ┌──────────▼──────────┐
-     │ PostgreSQL primaire │──▶ standby ┐ chaque commit attend l'un des deux
-     │                     │──▶ standby ┘ (CloudNativePG, une instance par nœud)
-     └─────────────────────┘</pre>
+<svg class="dg" viewBox="0 0 880 446" role="img" aria-label="Topologie : clients, load balancer, trois pods passerelle, cluster PostgreSQL avec primaire et deux standbys">
+  <defs><marker id="f1a" viewBox="0 0 8 8" refX="7.5" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0.5 L8 4 L0 7.5 z"/></marker></defs>
+  <rect class="g" x="36" y="338" width="808" height="100"/>
+  <text class="k" x="48" y="356" text-anchor="start">Cluster CloudNativePG</text>
+  <rect class="g" x="36" y="150" width="808" height="138"/>
+  <text class="k" x="836" y="282" text-anchor="end">StatefulSet · 3 répliques</text>
+  <rect class="b" x="360" y="8" width="160" height="34"/>
+  <text class="t" x="440.0" y="29.0" text-anchor="middle">Clients</text>
+  <path class="l" d="M440 42 V74" marker-end="url(#f1a)"/>
+  <text class="s" x="452" y="62" text-anchor="start">TLS passthrough (L4)</text>
+  <rect class="b" x="290" y="76" width="300" height="44"/>
+  <text class="t" x="440.0" y="95.0" text-anchor="middle">Service LoadBalancer :9443</text>
+  <text class="s" x="440.0" y="110.0" text-anchor="middle">externalTrafficPolicy: Local</text>
+  <path class="l" d="M160 136 H720"/>
+  <path class="l" d="M440 120 V136"/>
+  <path class="l" d="M160 136 V166" marker-end="url(#f1a)"/>
+  <rect class="b" x="50" y="168" width="220" height="98"/>
+  <rect class="b" x="60" y="178" width="200" height="28"/>
+  <text class="t" x="160.0" y="196.0" text-anchor="middle">gateway · TLS :9443</text>
+  <rect class="b hl" x="60" y="212" width="200" height="28"/>
+  <text class="t" x="160.0" y="230.0" text-anchor="middle">console · 127.0.0.1:8090</text>
+  <text class="s" x="160" y="257" text-anchor="middle">volume de journal (PVC)</text>
+  <path class="l" d="M160 266 V306"/>
+  <path class="l" d="M440 136 V166" marker-end="url(#f1a)"/>
+  <rect class="b" x="330" y="168" width="220" height="98"/>
+  <rect class="b" x="340" y="178" width="200" height="28"/>
+  <text class="t" x="440.0" y="196.0" text-anchor="middle">gateway · TLS :9443</text>
+  <rect class="b hl" x="340" y="212" width="200" height="28"/>
+  <text class="t" x="440.0" y="230.0" text-anchor="middle">console · 127.0.0.1:8090</text>
+  <text class="s" x="440" y="257" text-anchor="middle">volume de journal (PVC)</text>
+  <path class="l" d="M440 266 V306"/>
+  <path class="l" d="M720 136 V166" marker-end="url(#f1a)"/>
+  <rect class="b" x="610" y="168" width="220" height="98"/>
+  <rect class="b" x="620" y="178" width="200" height="28"/>
+  <text class="t" x="720.0" y="196.0" text-anchor="middle">gateway · TLS :9443</text>
+  <rect class="b hl" x="620" y="212" width="200" height="28"/>
+  <text class="t" x="720.0" y="230.0" text-anchor="middle">console · 127.0.0.1:8090</text>
+  <text class="s" x="720" y="257" text-anchor="middle">volume de journal (PVC)</text>
+  <path class="l" d="M720 266 V306"/>
+  <path class="l" d="M160 306 H720"/>
+  <path class="l" d="M440 306 V350" marker-end="url(#f1a)"/>
+  <text class="s" x="452" y="328" text-anchor="start">pg-rw → toujours le primaire · TLS verify-full</text>
+  <text class="s" x="48" y="376" text-anchor="start">une instance par nœud</text>
+  <text class="s" x="48" y="392" text-anchor="start">anti-affinité requise</text>
+  <rect class="b" x="330" y="352" width="220" height="44"/>
+  <text class="t" x="440.0" y="371.0" text-anchor="middle">PostgreSQL primaire</text>
+  <text class="s" x="440.0" y="386.0" text-anchor="middle">lecture / écriture</text>
+  <rect class="b" x="612" y="350" width="220" height="26"/>
+  <text class="t" x="722.0" y="367.0" text-anchor="middle">standby</text>
+  <rect class="b" x="612" y="384" width="220" height="26"/>
+  <text class="t" x="722.0" y="401.0" text-anchor="middle">standby</text>
+  <path class="l" d="M550 368 H580 V363 H610" marker-end="url(#f1a)"/>
+  <path class="l" d="M550 380 H580 V397 H610" marker-end="url(#f1a)"/>
+  <text class="s" x="440" y="428" text-anchor="middle">Chaque commit attend un standby : une bascule ne perd aucune écriture validée.</text>
+</svg>
       <figcaption class="mono">Fig. 1 · Topologie de kube/pg-ha</figcaption>
     </figure>
     <a class="src mono" href="https://github.com/vincent-abel/portfolio/tree/main/kube/pg-ha">Code source ↗</a>
@@ -119,11 +158,45 @@
     </div>
     <ul class="stack mono"><li>Terraform</li><li>Docker / SSH</li><li>vLLM</li><li>llama.cpp</li><li>Open WebUI</li><li>Caddy</li><li>nftables</li></ul>
     <figure>
-<pre> Internet ── 80/443 ──▶ nftables (inet llmbox) ──▶ Caddy (réseau hôte, TLS, Let's Encrypt)
-                                                      │ 127.0.0.1:8080
-                                                      ▼
-                                            Open WebUI ──▶ engine:8000/v1 (vLLM ou llama.cpp, tous les GPU)
-                                                 └──── réseau Docker « llm », jamais publié ────┘</pre>
+<svg class="dg" viewBox="0 0 880 330" role="img" aria-label="Chemin d'une requête : Internet, nftables, Caddy, Open WebUI, moteur d'inférence sur GPU, piloté par Terraform via SSH">
+  <defs><marker id="f2a" viewBox="0 0 8 8" refX="7.5" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0.5 L8 4 L0 7.5 z"/></marker></defs>
+  <rect class="g" x="520" y="30" width="350" height="96"/>
+  <rect class="g" x="140" y="8" width="736" height="226"/>
+  <text class="k" x="152" y="224" text-anchor="start">Serveur GPU</text>
+  <text class="s" x="695" y="144" text-anchor="middle">réseau Docker « llm », jamais publié</text>
+  <rect class="b" x="10" y="52" width="100" height="48"/>
+  <text class="t" x="60.0" y="80.0" text-anchor="middle">Internet</text>
+  <rect class="b" x="160" y="52" width="140" height="48"/>
+  <text class="t" x="230.0" y="73.0" text-anchor="middle">nftables</text>
+  <text class="s" x="230.0" y="88.0" text-anchor="middle">80/443 · SSH filtré</text>
+  <rect class="b" x="340" y="52" width="150" height="48"/>
+  <text class="t" x="415.0" y="73.0" text-anchor="middle">Caddy</text>
+  <text class="s" x="415.0" y="88.0" text-anchor="middle">TLS · Let's Encrypt</text>
+  <rect class="b" x="534" y="52" width="124" height="48"/>
+  <text class="t" x="596.0" y="73.0" text-anchor="middle">Open WebUI</text>
+  <text class="s" x="596.0" y="88.0" text-anchor="middle">127.0.0.1:8080</text>
+  <rect class="b hl" x="690" y="52" width="166" height="48"/>
+  <text class="t" x="773.0" y="73.0" text-anchor="middle">vLLM / llama.cpp</text>
+  <text class="s" x="773.0" y="88.0" text-anchor="middle">API OpenAI :8000/v1</text>
+  <path class="l" d="M110 76 H158" marker-end="url(#f2a)"/>
+  <path class="l" d="M300 76 H338" marker-end="url(#f2a)"/>
+  <path class="l" d="M490 76 H532" marker-end="url(#f2a)"/>
+  <path class="l" d="M658 76 H688" marker-end="url(#f2a)"/>
+  <rect class="b" x="713" y="168" width="120" height="36"/>
+  <text class="t" x="773.0" y="190.0" text-anchor="middle">GPU NVIDIA × N</text>
+  <path class="l" d="M773 100 V166"/>
+  <rect class="b" x="10" y="270" width="220" height="48"/>
+  <text class="t" x="120.0" y="291.0" text-anchor="middle">Poste de travail</text>
+  <text class="s" x="120.0" y="306.0" text-anchor="middle">terraform apply</text>
+  <path class="l d" d="M230 292 H420 V238" marker-end="url(#f2a)"/>
+  <text class="s" x="246" y="284" text-anchor="start">conteneurs et pare-feu via SSH</text>
+  <text class="s" x="432" y="258" text-anchor="start">pare-feu avec retour arrière auto</text>
+  <rect class="b" x="620" y="270" width="200" height="48"/>
+  <text class="t" x="720.0" y="291.0" text-anchor="middle">Serveur DNS</text>
+  <text class="s" x="720.0" y="306.0" text-anchor="middle">RFC 2136, optionnel</text>
+  <path class="l d" d="M230 304 H618" marker-end="url(#f2a)"/>
+  <text class="s" x="440" y="298" text-anchor="middle">enregistrement A</text>
+</svg>
       <figcaption class="mono">Fig. 2 · Chemin d'une requête dans llm-box</figcaption>
     </figure>
     <a class="src mono" href="https://github.com/vincent-abel/portfolio/tree/main/terraform/llm-box">Code source ↗</a>
@@ -143,13 +216,50 @@
     </div>
     <ul class="stack mono"><li>Terraform</li><li>DCGM exporter</li><li>node exporter</li><li>Prometheus</li><li>Alertmanager</li><li>Grafana</li><li>MLflow</li></ul>
     <figure>
-<pre> script d'entraînement ──métriques──▶ MLflow :5000 ───────────────────────┐
-                                                                          │
- GPU  ──▶ DCGM exporter :9400 ─┐                                          │   tout sur 127.0.0.1
- hôte ──▶ node exporter :9100 ─┴─▶ Prometheus :9090 ──▶ Grafana :3000     │   du serveur
-                                        │ règles d'alerte                 │
-                                        └──▶ Alertmanager :9093 ──▶ webhook de messagerie
- poste de travail ══ tunnel ssh -L ══▶ Grafana, Prometheus, Alertmanager, MLflow</pre>
+<svg class="dg" viewBox="0 0 880 350" role="img" aria-label="Flux de métriques : GPU et hôte vers exporters, Prometheus, Grafana et Alertmanager ; script d'entraînement vers MLflow ; accès par tunnel SSH">
+  <defs><marker id="f3a" viewBox="0 0 8 8" refX="7.5" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0.5 L8 4 L0 7.5 z"/></marker></defs>
+  <rect class="g" x="130" y="22" width="652" height="244"/>
+  <text class="k" x="772" y="258" text-anchor="end">127.0.0.1 du serveur</text>
+  <rect class="b" x="10" y="40" width="90" height="36"/>
+  <text class="t" x="55.0" y="62.0" text-anchor="middle">GPU</text>
+  <rect class="b" x="10" y="110" width="90" height="36"/>
+  <text class="t" x="55.0" y="132.0" text-anchor="middle">Hôte</text>
+  <rect class="b" x="150" y="40" width="170" height="36"/>
+  <text class="t" x="235.0" y="62.0" text-anchor="middle">DCGM exporter :9400</text>
+  <rect class="b" x="150" y="110" width="170" height="36"/>
+  <text class="t" x="235.0" y="132.0" text-anchor="middle">node exporter :9100</text>
+  <path class="l" d="M100 58 H148" marker-end="url(#f3a)"/>
+  <path class="l" d="M100 128 H148" marker-end="url(#f3a)"/>
+  <rect class="b hl" x="380" y="64" width="170" height="52"/>
+  <text class="t" x="465.0" y="87.0" text-anchor="middle">Prometheus :9090</text>
+  <text class="s" x="465.0" y="102.0" text-anchor="middle">règles d'alerte</text>
+  <path class="l" d="M320 58 H350 V80 H378" marker-end="url(#f3a)"/>
+  <path class="l" d="M320 128 H350 V100 H378" marker-end="url(#f3a)"/>
+  <text class="s" x="346" y="160" text-anchor="middle">collecte</text>
+  <rect class="b" x="600" y="36" width="168" height="40"/>
+  <text class="t" x="684.0" y="60.0" text-anchor="middle">Grafana :3000</text>
+  <rect class="b" x="600" y="110" width="168" height="40"/>
+  <text class="t" x="684.0" y="134.0" text-anchor="middle">Alertmanager :9093</text>
+  <path class="l" d="M550 80 H575 V56 H598" marker-end="url(#f3a)"/>
+  <path class="l" d="M550 100 H575 V130 H598" marker-end="url(#f3a)"/>
+  <rect class="b" x="794" y="110" width="80" height="40"/>
+  <text class="t" x="834.0" y="127.0" text-anchor="middle">Chat</text>
+  <text class="s" x="834.0" y="142.0" text-anchor="middle">webhook</text>
+  <path class="l" d="M768 130 H792" marker-end="url(#f3a)"/>
+  <rect class="b" x="10" y="196" width="110" height="52"/>
+  <text class="t" x="65.0" y="219.0" text-anchor="middle">Script</text>
+  <text class="s" x="65.0" y="234.0" text-anchor="middle">d'entraînement</text>
+  <rect class="b" x="380" y="196" width="170" height="52"/>
+  <text class="t" x="465.0" y="219.0" text-anchor="middle">MLflow :5000</text>
+  <text class="s" x="465.0" y="234.0" text-anchor="middle">runs et artefacts</text>
+  <path class="l" d="M120 222 H378" marker-end="url(#f3a)"/>
+  <text class="s" x="250" y="214" text-anchor="middle">pertes, métriques, paramètres</text>
+  <rect class="b" x="10" y="298" width="210" height="44"/>
+  <text class="t" x="115.0" y="317.0" text-anchor="middle">Poste de travail</text>
+  <text class="s" x="115.0" y="332.0" text-anchor="middle">navigateur</text>
+  <path class="l d" d="M220 320 H660 V268" marker-end="url(#f3a)"/>
+  <text class="s" x="440" y="314" text-anchor="middle">tunnel ssh -L : seul accès, rien n'est exposé</text>
+</svg>
       <figcaption class="mono">Fig. 3 · Flux de métriques de llm-monitoring</figcaption>
     </figure>
     <a class="src mono" href="https://github.com/vincent-abel/portfolio/tree/main/terraform/llm-monitoring">Code source ↗</a>
@@ -169,13 +279,52 @@
     </div>
     <ul class="stack mono"><li>Python</li><li>scikit-learn</li><li>MLflow</li><li>Kubeflow Pipelines</li><li>PostgreSQL</li><li>MinIO</li></ul>
     <figure>
-<pre> lot de données ──▶ validation ──▶ entraînement ──▶ évaluation ──▶ registre MLflow
-                        │                          (accuracy, F1)       │ nouvelle version
-                        ✕ arrêt si lot invalide                         ▼
-                                                        F1 ≥ plancher et > champion ?
-                                                                        │ oui
-                                                                        ▼
-                                  consommateurs ──▶ models:/wine-classifier@champion</pre>
+<svg class="dg" viewBox="0 0 880 290" role="img" aria-label="Pipeline : lot de données, validation, entraînement, évaluation, registre MLflow, promotion de l'alias champion">
+  <defs><marker id="f4a" viewBox="0 0 8 8" refX="7.5" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0.5 L8 4 L0 7.5 z"/></marker></defs>
+  <rect class="b" x="10" y="30" width="120" height="52"/>
+  <text class="t" x="70.0" y="60.0" text-anchor="middle">Lot de données</text>
+  <rect class="b" x="166" y="30" width="136" height="52"/>
+  <text class="t" x="234.0" y="53.0" text-anchor="middle">Validation</text>
+  <text class="s" x="234.0" y="68.0" text-anchor="middle">schéma et plages</text>
+  <rect class="b" x="338" y="30" width="136" height="52"/>
+  <text class="t" x="406.0" y="53.0" text-anchor="middle">Entraînement</text>
+  <text class="s" x="406.0" y="68.0" text-anchor="middle">scaler + modèle</text>
+  <rect class="b" x="510" y="30" width="136" height="52"/>
+  <text class="t" x="578.0" y="53.0" text-anchor="middle">Évaluation</text>
+  <text class="s" x="578.0" y="68.0" text-anchor="middle">accuracy, F1 macro</text>
+  <rect class="b" x="682" y="30" width="188" height="52"/>
+  <text class="t" x="776.0" y="53.0" text-anchor="middle">Registre MLflow</text>
+  <text class="s" x="776.0" y="68.0" text-anchor="middle">nouvelle version</text>
+  <path class="l" d="M130 56 H164" marker-end="url(#f4a)"/>
+  <path class="l" d="M302 56 H336" marker-end="url(#f4a)"/>
+  <path class="l" d="M474 56 H508" marker-end="url(#f4a)"/>
+  <path class="l" d="M646 56 H680" marker-end="url(#f4a)"/>
+  <path class="l" d="M234 82 V128" marker-end="url(#f4a)"/>
+  <rect class="b hl" x="166" y="130" width="136" height="40"/>
+  <text class="t" x="234.0" y="147.0" text-anchor="middle">Arrêt du run</text>
+  <text class="s" x="234.0" y="162.0" text-anchor="middle">message explicite</text>
+  <text class="s" x="244" y="110" text-anchor="start">lot invalide</text>
+  <path class="l" d="M776 82 V128" marker-end="url(#f4a)"/>
+  <rect class="b" x="666" y="130" width="204" height="44"/>
+  <text class="t" x="768.0" y="149.0" text-anchor="middle">F1 ≥ plancher</text>
+  <text class="s" x="768.0" y="164.0" text-anchor="middle">et meilleur que le champion ?</text>
+  <path class="l" d="M666 152 H560" marker-end="url(#f4a)"/>
+  <text class="s" x="612" y="146" text-anchor="middle">non</text>
+  <rect class="b" x="380" y="132" width="178" height="40"/>
+  <text class="t" x="469.0" y="149.0" text-anchor="middle">Version conservée</text>
+  <text class="s" x="469.0" y="164.0" text-anchor="middle">hors production</text>
+  <path class="l" d="M776 174 V218" marker-end="url(#f4a)"/>
+  <text class="s" x="788" y="200" text-anchor="start">oui</text>
+  <rect class="b hl" x="682" y="220" width="188" height="44"/>
+  <text class="t" x="776.0" y="239.0" text-anchor="middle">alias @champion</text>
+  <text class="s" x="776.0" y="254.0" text-anchor="middle">promotion automatique</text>
+  <rect class="b" x="338" y="220" width="250" height="44"/>
+  <text class="t" x="463.0" y="239.0" text-anchor="middle">Consommateurs</text>
+  <text class="s" x="463.0" y="254.0" text-anchor="middle">models:/wine-classifier@champion</text>
+  <path class="l" d="M588 242 H680" marker-end="url(#f4a)"/>
+  <text class="s" x="10" y="250" text-anchor="start">Mêmes étapes en Python</text>
+  <text class="s" x="10" y="266" text-anchor="start">ou en pipeline Kubeflow</text>
+</svg>
       <figcaption class="mono">Fig. 4 · Du lot de données au modèle servi</figcaption>
     </figure>
     <a class="src mono" href="https://github.com/vincent-abel/portfolio/tree/main/mlops">Code source ↗</a>

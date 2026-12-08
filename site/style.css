@@ -217,16 +217,29 @@ h3 {
   margin: 26px 0 0;
   border: 1px solid var(--rule);
 }
-.sample pre {
-  margin: 0;
-  padding: 20px 22px;
-  overflow-x: auto;
+.sample figure .dg {
+  display: block;
+  width: 100%;
+  min-width: 640px;
+  height: auto;
+  padding: 22px;
   font-family: var(--mono);
-  font-size: 12.5px;
-  line-height: 1.3;
-  background: color-mix(in srgb, var(--ink) 4%, transparent);
 }
+.sample figure { overflow-x: auto; background: color-mix(in srgb, var(--ink) 3%, transparent); }
+.dg .b { fill: var(--paper); stroke: var(--ink); stroke-width: 1; }
+.dg .b.hl { stroke: var(--signal); stroke-width: 1.5; }
+.dg .g { fill: none; stroke: var(--muted); stroke-width: 1; stroke-dasharray: 4 3; }
+.dg .l { fill: none; stroke: var(--ink); stroke-width: 1; }
+.dg .l.d { stroke-dasharray: 5 4; stroke: var(--muted); }
+.dg .ah { fill: var(--ink); }
+.dg text { fill: var(--ink); font-size: 12px; }
+.dg .t { font-weight: 500; }
+.dg .s { fill: var(--muted); font-size: 10.5px; }
+.dg .k { fill: var(--signal); font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; }
+
 .sample figcaption {
+  position: sticky;
+  left: 0;
   padding: 8px 12px;
   border-top: 1px solid var(--rule);
   font-size: 11px;
